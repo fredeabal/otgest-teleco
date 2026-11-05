@@ -240,14 +240,23 @@ class DashboardController extends BaseController
             
             $imputada = $row['ot_imputada'] ? 'Sí' : 'No';
             
+            // Sanitizar campos contra inyección de fórmulas CSV (OWASP)
+            $sanitizeCsv = static function ($val) {
+                $str = (string)($val ?? '');
+                if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                    return "'" . $str;
+                }
+                return $str;
+            };
+
             fputcsv($output, [
                 $fecha,
-                $row['ot_numero'],
-                $row['ot_tipo'],
-                $row['ot_operadora'],
-                $row['ot_cliente'],
-                $row['ot_direccion'],
-                $row['tecnico'] ?? 'N/A',
+                $sanitizeCsv($row['ot_numero']),
+                $sanitizeCsv($row['ot_tipo']),
+                $sanitizeCsv($row['ot_operadora']),
+                $sanitizeCsv($row['ot_cliente']),
+                $sanitizeCsv($row['ot_direccion']),
+                $sanitizeCsv($row['tecnico'] ?? 'N/A'),
                 $estado,
                 $imputada
             ], ';');

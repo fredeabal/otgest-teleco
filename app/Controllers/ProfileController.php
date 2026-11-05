@@ -65,6 +65,13 @@ class ProfileController extends BaseController
                     'regex_match' => 'El teléfono debe incluir el código de país (ej: +34 o +58).'
                 ]
             ],
+            'theme'    => [
+                'label' => 'tema',
+                'rules' => 'permit_empty|in_list[light,dark,system]',
+                'errors' => [
+                    'in_list' => 'El tema seleccionado no es válido.'
+                ]
+            ],
         ];
 
         // Si se va a cambiar la contraseña
@@ -78,13 +85,16 @@ class ProfileController extends BaseController
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
+        $selectedTheme = $this->request->getPost('theme');
+        $theme = in_array($selectedTheme, ['light', 'dark', 'system'], true) ? $selectedTheme : 'system';
+
         // Llenar datos base
         $fillData = [
             'username' => $this->request->getPost('username'),
             'name'     => $this->request->getPost('name'),
             'email'    => $this->request->getPost('email'),
             'phone'    => $this->request->getPost('phone'),
-            'theme'    => $this->request->getPost('theme') ?: 'system',
+            'theme'    => $theme,
         ];
 
         if (!empty($password)) {
@@ -140,7 +150,7 @@ class ProfileController extends BaseController
             // Guardar el tema explícitamente directo en BD (evita restricciones de Shield)
             $db = \Config\Database::connect();
             $db->table('users')->where('id', $user->id)->update([
-                'theme' => $this->request->getPost('theme') ?: 'system'
+                'theme' => $theme
             ]);
         } catch (\Exception $e) {
             log_message('error', '[ProfileUpdate] ' . $e->getMessage() . ' en ' . $e->getFile() . ':' . $e->getLine());

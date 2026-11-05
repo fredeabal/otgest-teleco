@@ -34,6 +34,32 @@ class ImageController extends BaseController
             return redirect()->back()->with('error', 'Sin permisos para subir adjuntos a esta orden');
         }
 
+        $validationRules = [
+            'imagen' => [
+                'label' => 'Imagen de orden',
+                'rules' => [
+                    'uploaded[imagen]',
+                    'is_image[imagen]',
+                    'mime_in[imagen,image/jpg,image/jpeg,image/gif,image/png,image/webp]',
+                    'max_size[imagen,5120]',
+                ],
+                'errors' => [
+                    'uploaded' => 'Debes seleccionar un archivo de imagen.',
+                    'is_image' => 'El archivo seleccionado no es una imagen válida.',
+                    'mime_in'  => 'Formato no permitido. Solo se aceptan imágenes JPG, PNG, GIF o WebP.',
+                    'max_size' => 'El tamaño de la imagen no puede superar los 5MB.',
+                ],
+            ],
+        ];
+
+        if (!$this->validate($validationRules)) {
+            $errorMsg = implode(' ', $this->validator->getErrors());
+            if ($this->request->isAJAX()) {
+                return $this->response->setStatusCode(400)->setJSON(['error' => $errorMsg]);
+            }
+            return redirect()->back()->with('error', $errorMsg);
+        }
+
         $file = $this->request->getFile('imagen');
 
         if ($file && $file->isValid() && !$file->hasMoved()) {

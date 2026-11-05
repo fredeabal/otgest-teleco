@@ -369,6 +369,11 @@ class OrderController extends BaseController
             return redirect()->to('orders')->with('error', 'Registro no encontrado');
         }
 
+        // Validación de permisos: el usuario debe ser dueño de la orden o tener permiso orders.view_all
+        if (!auth()->user()->can('orders.view_all') && $order['ot_usr'] != auth()->user()->id) {
+            return redirect()->to('orders')->with('error', 'No tienes permisos para enviar esta orden por correo.');
+        }
+
         $emailRules = [
             'recipient_email' => [
                 'rules' => 'required|valid_email',
@@ -439,10 +444,11 @@ class OrderController extends BaseController
         $csrfHash = csrf_hash();
 
         if ($exists) {
+            $canView = auth()->user()->can('orders.view_all') || $exists['ot_usr'] == auth()->user()->id;
             return $this->response->setJSON([
-                'status' => 'error', 
-                'message' => 'El número de orden ya existe.',
-                'order_id' => $exists['ot_id'],
+                'status'    => 'error', 
+                'message'   => 'El número de orden ya existe.',
+                'order_id'  => $canView ? $exists['ot_id'] : null,
                 'csrfToken' => $csrfHash
             ]);
         }
@@ -564,7 +570,7 @@ class OrderController extends BaseController
         // Generar PDF usando Dompdf
         $dompdf = new \Dompdf\Dompdf([
             'isHtml5ParserEnabled' => true,
-            'isRemoteEnabled'      => true
+            'isRemoteEnabled'      => false
         ]);
 
         $html = view('orders/billing_pdf', $data);

@@ -1,0 +1,9 @@
+# Bloquear ejecución de scripts en el directorio de subidas
+<FilesMatch "(?i)\.(php|phtml|php3|php4|php5|php7|phar|sh|pl|py|cgi|asp|aspx|jsp)$">
+    Order Deny,Allow
+    Deny from all
+</FilesMatch>
+
+# Deshabilitar listado de directorios
+Options -Indexes
+

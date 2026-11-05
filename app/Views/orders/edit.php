@@ -308,7 +308,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (data.status === 'error') {
                         inputNumero.style.borderColor = 'var(--bs-primary)';
                         if (feedback) {
-                            feedback.innerHTML = `<a href="<?= site_url('orders/show/') ?>${data.order_id}" class="text-primary text-decoration-none">${data.message}</a>`;
+                            if (data.order_id) {
+                                feedback.innerHTML = `<a href="<?= site_url('orders/show/') ?>${data.order_id}" class="text-primary text-decoration-none">${data.message}</a>`;
+                            } else {
+                                feedback.innerHTML = `<span class="text-danger">${data.message}</span>`;
+                            }
                             feedback.classList.remove('d-none');
                         }
                         if (submitBtn) submitBtn.disabled = true;

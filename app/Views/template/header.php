@@ -11,7 +11,8 @@
   }
   $displayName = $currentUser ? (!empty($currentUser->name) ? $currentUser->name : $currentUser->username) : 'Usuario';
   $displayEmail = $currentUser ? ($currentUser->getIdentities()[0]->secret ?? '') : '';
-  $userTheme = $currentUser->theme ?? 'system';
+  $rawTheme = $currentUser->theme ?? 'system';
+  $userTheme = in_array($rawTheme, ['light', 'dark', 'system'], true) ? $rawTheme : 'system';
   $userGroups = $currentUser ? $currentUser->getGroups() : [];
   $displayRole = !empty($userGroups) ? (config('AuthGroups')->groups[$userGroups[0]]['title'] ?? ucfirst($userGroups[0])) : 'Usuario';
 
@@ -40,7 +41,7 @@
 <script>
   // Tema DB > localStorage > preferencia del sistema
   (function() {
-    var dbTheme = '<?= $userTheme ?>';
+    var dbTheme = '<?= esc($userTheme, 'js') ?>';
     var theme = 'light';
     
     if (dbTheme === 'dark' || dbTheme === 'light') {
