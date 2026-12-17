@@ -56,10 +56,10 @@
 
 <div class="card">
     <div class="card-header bg-primary-subtle d-flex justify-content-between align-items-center">
-        <h5 class="mb-0 text-primary fw-semibold">Respaldo y restauración de base de datos</h5>
+        <h5 class="mb-0 text-primary fw-semibold">Respaldo y restauración del sistema</h5>
     </div>
     <div class="card-body">
-        <p class="text-muted mb-4">Descarga una copia de seguridad completa del sistema actual en formato SQLite o sube un archivo de respaldo para restaurarlo. <strong>Atención:</strong> Al restaurar, se reemplazarán todos los datos actuales.</p>
+        <p class="text-muted mb-4">Descarga una copia de seguridad completa (base de datos SQLite + fotos y mapas de <code>public/uploads/</code>) o solo la base de datos. <strong>Atención:</strong> Al restaurar una copia, se reemplazarán los datos actuales.</p>
 
         <div class="row g-3">
             <div class="col-md-6">
@@ -67,11 +67,14 @@
                     <div class="card-body p-3 d-flex flex-column justify-content-between">
                         <div>
                             <h6 class="fw-semibold mb-2">Crear copia de seguridad</h6>
-                            <p class="text-muted small mb-3">Descarga una copia completa de la base de datos actual para guardarla en un lugar seguro.</p>
+                            <p class="text-muted small mb-3">La copia completa en <code>.zip</code> incluye la base de datos y todos los archivos adjuntos (fotos de OTs, avatares y mapas de partes de postes).</p>
                         </div>
-                        <div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="<?= base_url('settings/maintenance/backup/download-full') ?>" class="btn btn-sm btn-primary">
+                                <i class="ti ti-file-zip me-1"></i>Copia completa (.zip)
+                            </a>
                             <a href="<?= base_url('settings/maintenance/backup/download') ?>" class="btn btn-sm btn-outline-primary">
-                                <i class="ti ti-download me-1"></i>Descargar base de datos
+                                <i class="ti ti-database me-1"></i>Solo base de datos (.db)
                             </a>
                         </div>
                     </div>
@@ -83,12 +86,12 @@
                     <div class="card-body p-3 d-flex flex-column justify-content-between">
                         <div>
                             <h6 class="fw-semibold mb-2">Restaurar copia de seguridad</h6>
-                            <p class="text-muted small mb-3">Sube un archivo de respaldo SQLite anterior (<code>.db</code> o <code>.sqlite</code>) para restaurar el sistema.</p>
+                            <p class="text-muted small mb-3">Sube una copia completa (<code>.zip</code>) para restaurar base de datos y archivos adjuntos, o un respaldo SQLite (<code>.db</code> / <code>.sqlite</code>) para restaurar solo la base de datos.</p>
                         </div>
-                        <form action="<?= base_url('settings/maintenance/backup/restore') ?>" method="POST" enctype="multipart/form-data" data-confirm="Esta acción es irreversible y reemplazará toda la base de datos actual con la del respaldo. ¿Estás seguro de que quieres continuar?">
+                        <form action="<?= base_url('settings/maintenance/backup/restore') ?>" method="POST" enctype="multipart/form-data" data-confirm="Esta acción es irreversible y reemplazará los datos actuales (y los archivos de public/uploads/ si subes un .zip). ¿Estás seguro de que quieres continuar?">
                             <?= csrf_field() ?>
                             <div class="d-flex flex-wrap align-items-center gap-2">
-                                <input type="file" name="backup_file" id="backup_file" class="d-none" accept=".db,.sqlite">
+                                <input type="file" name="backup_file" id="backup_file" class="d-none" accept=".zip,.db,.sqlite">
                                 <label for="backup_file" class="btn btn-sm btn-primary mb-0 cursor-pointer">
                                     <i class="ti ti-upload me-1"></i>Seleccionar archivo
                                 </label>

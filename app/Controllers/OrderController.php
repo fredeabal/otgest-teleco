@@ -155,47 +155,26 @@ class OrderController extends BaseController
     // ---------------------------------------------------------------------
     public function store()
     {
-        $rules = [
-            'ot_numero' => [
-                'rules'  => 'required|is_unique[ordenes.ot_numero]|min_length[6]|max_length[10]',
-                'errors' => [
-                    'is_unique' => 'Ya existe una orden de trabajo con este número. No puedes duplicarla.'
-                ]
-            ],
-            'ot_tipo'      => 'required',
-            'ot_operadora' => 'required',
-            'ot_cliente'   => 'required|min_length[5]',
-            'ot_direccion' => 'required',
-            'ot_contacto'  => 'permit_empty|numeric',
-            'ot_txt'       => 'required',
-            'ot_estado'    => 'required',
-            'ot_precio'    => 'permit_empty|decimal',
-        ];
-
-        if (!$this->validate($rules)) {
+        if (!$this->validate(\App\Libraries\OrderFormHelper::validationRules())) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
-        $imputada = $this->request->getPost('ot_imputada') == 1 ? 1 : 0;
-        $precio = $this->request->getPost('ot_precio');
-
-        $data = [
-            'ot_numero'    => $this->request->getPost('ot_numero'),
-            'ot_tipo'      => $this->request->getPost('ot_tipo'),
-            'ot_operadora' => $this->request->getPost('ot_operadora'),
-            'ot_cliente'   => $this->request->getPost('ot_cliente'),
-            'ot_contacto'  => $this->request->getPost('ot_contacto'),
-            'ot_direccion' => $this->request->getPost('ot_direccion'),
-            'ot_txt'       => $this->request->getPost('ot_txt'),
-            'ot_estado'    => $this->request->getPost('ot_estado'),
-            'ot_imputada'  => $imputada,
-            'ot_fecha'     => OrderCatalog::parseDisplayDate($this->request->getPost('ot_fecha')) ?: date('Y-m-d'),
-            'ot_usr'       => auth()->user()->id,
-            'ot_precio'    => !empty($precio) ? floatval($precio) : 0.00,
-        ];
+        $data = \App\Libraries\OrderFormHelper::buildPayload(
+            $this->request->getPost(),
+            (int) auth()->user()->id
+        );
 
         $newOrderId = $this->orderModel->insert($data);
         if ($newOrderId) {
+            (new \App\Libraries\AuditLogger())->record(
+                'orders',
+                'created',
+                'Creó la orden ' . $data['ot_numero'] . ' (' . $data['ot_cliente'] . ')',
+                'order',
+                (int) $newOrderId,
+                ['numero' => $data['ot_numero'], 'tipo' => $data['ot_tipo']]
+            );
+
             if ($this->request->getPost('after_save') === 'pole_report') {
                 return redirect()->to('pole-reports/create?order_id=' . $newOrderId)
                     ->with('message', 'Orden creada. Ahora puedes cumplimentar el parte de seguridad en postes.');
@@ -289,64 +268,30 @@ class OrderController extends BaseController
 
         $order = $lookup['order'];
 
-        $rules = [
-            'ot_numero' => [
-                'rules'  => "required|is_unique[ordenes.ot_numero,ot_id,{$id}]|min_length[6]|max_length[10]",
-                'errors' => [
-                    'is_unique' => 'Ya existe otra orden de trabajo con este número. No puedes duplicarla.'
-                ]
-            ],
-            'ot_tipo'      => 'required',
-            'ot_cliente'   => 'required|min_length[5]',
-            'ot_direccion' => 'required',
-            'ot_contacto'  => 'permit_empty|numeric',
-            'ot_txt'       => 'required',
-            'ot_estado'    => 'required',
-            'ot_precio'    => 'permit_empty|decimal',
-        ];
-
         $postedTechnicianId = $this->request->getPost('ot_usr');
-        if ($canViewAll && $postedTechnicianId !== null && $postedTechnicianId !== '') {
-            $rules['ot_usr'] = [
-                'rules'  => 'required|is_natural_no_zero|is_not_unique[users.id]',
-                'errors' => [
-                    'required'           => 'Debes seleccionar un técnico válido.',
-                    'is_natural_no_zero' => 'El técnico seleccionado no es válido.',
-                    'is_not_unique'      => 'El técnico seleccionado no existe en el sistema.',
-                ],
-            ];
-        }
+        $reassignTech       = $canViewAll && $postedTechnicianId !== null && $postedTechnicianId !== '';
 
-        if (!$this->validate($rules)) {
+        if (!$this->validate(\App\Libraries\OrderFormHelper::validationRules((int) $id, $reassignTech))) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
-        $imputada = $this->request->getPost('ot_imputada') == 1 ? 1 : 0;
-        $precio = $this->request->getPost('ot_precio');
-
-        $otFecha = OrderCatalog::parseDisplayDate($this->request->getPost('ot_fecha'));
-
-        $data = [
-            'ot_numero'        => $this->request->getPost('ot_numero'),
-            'ot_tipo'          => $this->request->getPost('ot_tipo'),
-            'ot_operadora'     => $this->request->getPost('ot_operadora'),
-            'ot_cliente'       => $this->request->getPost('ot_cliente'),
-            'ot_contacto'      => $this->request->getPost('ot_contacto'),
-            'ot_direccion'     => $this->request->getPost('ot_direccion'),
-            'ot_txt'           => $this->request->getPost('ot_txt'),
-            'ot_estado'        => $this->request->getPost('ot_estado'),
-            'ot_imputada'      => $imputada,
-            'ot_fecha'         => $otFecha ?: $order['ot_fecha'],
-            'ot_editado_usr'   => $user->id,
-            'ot_editado_fecha' => date('Y-m-d'),
-            'ot_precio'        => !empty($precio) ? floatval($precio) : 0.00,
-        ];
-
-        if ($canViewAll && $postedTechnicianId !== null && $postedTechnicianId !== '') {
-            $data['ot_usr'] = (int) $postedTechnicianId;
-        }
+        $data = \App\Libraries\OrderFormHelper::buildPayload(
+            $this->request->getPost(),
+            (int) $user->id,
+            $order,
+            $reassignTech
+        );
 
         if ($this->orderModel->update($id, $data)) {
+            (new \App\Libraries\AuditLogger())->record(
+                'orders',
+                'updated',
+                'Actualizó la orden ' . $data['ot_numero'] . ' (' . $data['ot_cliente'] . ')',
+                'order',
+                (int) $id,
+                ['numero' => $data['ot_numero'], 'estado' => $data['ot_estado']]
+            );
+
             return redirect()->to('orders/edit/' . $id)->with('message', 'Orden actualizada correctamente');
         }
 
@@ -369,6 +314,15 @@ class OrderController extends BaseController
         }
 
         if ($result['status'] === 'ok') {
+            $deletedNum = $result['order']['ot_numero'] ?? ('#' . $id);
+            (new \App\Libraries\AuditLogger())->record(
+                'orders',
+                'deleted',
+                'Eliminó la orden ' . $deletedNum,
+                'order',
+                $id !== null ? (int) $id : null
+            );
+
             return redirect()->to('orders')->with('message', 'Registro eliminado');
         }
 
@@ -448,6 +402,15 @@ class OrderController extends BaseController
         }
 
         if ($result['ok']) {
+            (new \App\Libraries\AuditLogger())->record(
+                'orders',
+                'email_sent',
+                "Envió la orden {$order['ot_numero']} por correo a {$recipient}",
+                'order',
+                (int) $order['ot_id'],
+                ['recipient' => $recipient, 'pole_reports_attached' => count($poleReports)]
+            );
+
             $msg = !empty($poleReports)
                 ? "Correo enviado a {$recipient} con la orden y el PDF de partes de postes adjunto."
                 : "El correo con los detalles de la orden ha sido enviado a {$recipient}.";
@@ -606,6 +569,15 @@ class OrderController extends BaseController
         }
 
         if ($result['ok']) {
+            (new \App\Libraries\AuditLogger())->record(
+                'billing',
+                'email_sent',
+                "Envió el reporte de facturación ({$mes}/{$year}) por correo a {$emailDestino}",
+                'billing',
+                null,
+                ['mes' => $mes, 'year' => $year, 'recipient' => $emailDestino]
+            );
+
             return redirect()->to(base_url('orders/billing?mes=' . $mes . '&year=' . $year))
                 ->with('message', 'El reporte mensual ha sido enviado exitosamente por correo a ' . $emailDestino);
         }

@@ -152,6 +152,15 @@ class RolesController extends BaseController
             return redirect()->back()->with('error', 'Error al guardar.');
         }
 
+        (new \App\Libraries\AuditLogger())->record(
+            'roles',
+            'updated',
+            "Actualizó los permisos del rol '{$groupName}'",
+            'role',
+            null,
+            ['group' => $groupName, 'permissions' => array_values($selectedPerms)]
+        );
+
         return redirect()->to('roles')->with('message', 'Permisos actualizados.');
     }
 }

@@ -154,6 +154,13 @@ class UsersController extends BaseController
             }
 
             $db->transCommit();
+            (new \App\Libraries\AuditLogger())->record(
+                'users',
+                'created',
+                'Creó el usuario ' . $userObj->username . ' (' . $this->request->getPost('group') . ')',
+                'user',
+                (int) $userObj->id
+            );
             return redirect()->to('users')->with('message', 'Usuario creado.');
         } catch (\Throwable $e) {
             $db->transRollback();
@@ -252,6 +259,14 @@ class UsersController extends BaseController
             $user->ban('Desactivado por el administrador');
         }
 
+        (new \App\Libraries\AuditLogger())->record(
+            'users',
+            'updated',
+            'Actualizó el usuario ' . $user->username . ' (' . $this->request->getPost('group') . ')',
+            'user',
+            (int) $user->id
+        );
+
         return redirect()->to('users')->with('message', 'Usuario actualizado.');
     }
 
@@ -282,6 +297,14 @@ class UsersController extends BaseController
                 $user->ban('Desactivado por el administrador');
                 $statusStr = 'desactivado';
             }
+
+            (new \App\Libraries\AuditLogger())->record(
+                'users',
+                'toggled_active',
+                "Usuario {$user->username} {$statusStr}",
+                'user',
+                (int) $user->id
+            );
 
             return redirect()->to('users')->with('message', "Usuario {$statusStr}.");
         }
@@ -316,8 +339,18 @@ class UsersController extends BaseController
                 $todoModel->where('todo_usr', $user->id)->delete();
 
                 // Borrar usuario de forma definitiva (Hard Delete)
+                $deletedUsername = $user->username;
+                $deletedUserId   = (int) $user->id;
                 $this->usersModel->delete($user->id, true);
-                
+
+                (new \App\Libraries\AuditLogger())->record(
+                    'users',
+                    'deleted',
+                    "Eliminó definitivamente al usuario {$deletedUsername} y sus datos asociados",
+                    'user',
+                    $deletedUserId
+                );
+
                 return redirect()->to('users')->with('message', 'Usuario y sus OTs eliminados definitivamente.');
             } catch (\Throwable $e) {
                 return redirect()->to('users')->with('error', 'Error al eliminar usuario: ' . $e->getMessage());

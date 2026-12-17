@@ -2,15 +2,18 @@
 
 namespace App\Controllers;
 
+use App\Libraries\ImageOptimizer;
 use App\Libraries\OrderLifecycle;
 
 class ImageController extends BaseController
 {
     protected OrderLifecycle $orderLifecycle;
+    protected ImageOptimizer $imageOptimizer;
 
     public function __construct()
     {
         $this->orderLifecycle = new OrderLifecycle();
+        $this->imageOptimizer = new ImageOptimizer();
     }
 
     // ---------------------------------------------------------------------
@@ -42,13 +45,13 @@ class ImageController extends BaseController
                     'uploaded[imagen]',
                     'is_image[imagen]',
                     'mime_in[imagen,image/jpg,image/jpeg,image/gif,image/png,image/webp]',
-                    'max_size[imagen,5120]',
+                    'max_size[imagen,10240]',
                 ],
                 'errors' => [
                     'uploaded' => 'Debes seleccionar un archivo de imagen.',
                     'is_image' => 'El archivo seleccionado no es una imagen válida.',
                     'mime_in'  => 'Formato no permitido. Solo se aceptan imágenes JPG, PNG, GIF o WebP.',
-                    'max_size' => 'El tamaño de la imagen no puede superar los 5MB.',
+                    'max_size' => 'El tamaño de la imagen no puede superar los 10MB.',
                 ],
             ],
         ];
@@ -64,8 +67,13 @@ class ImageController extends BaseController
         $file = $this->request->getFile('imagen');
 
         if ($file && $file->isValid() && !$file->hasMoved()) {
-            $newName = $file->getRandomName();
-            $file->move($this->orderLifecycle->getUploadsDir(), $newName);
+            $newName    = $file->getRandomName();
+            $uploadsDir = $this->orderLifecycle->getUploadsDir();
+            $file->move($uploadsDir, $newName);
+
+            // Redimensionar (máx. 1920 px) y comprimir (~80%) automáticamente
+            $fullPath = rtrim($uploadsDir, '/\\') . DIRECTORY_SEPARATOR . $newName;
+            $this->imageOptimizer->optimize($fullPath);
 
             $this->orderLifecycle->registerEvidence((int) $orderId, $newName);
 

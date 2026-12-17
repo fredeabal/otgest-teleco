@@ -168,7 +168,7 @@ class OrderAnalytics
             $builder->where('ordenes.ot_usr', $userId);
         }
 
-        $this->applyDateFilter($builder, $filter, $dbStartDate, $dbEndDate, 'ordenes.ot_fecha');
+        $this->applyDateFilter($builder, $filter, $dbStartDate, $dbEndDate, 'ot_fecha');
 
         $orders = $builder->orderBy('ordenes.ot_fecha', 'DESC')
             ->orderBy('ordenes.ot_id', 'DESC')

@@ -3113,10 +3113,10 @@ textarea.form-control.textarea-autosize.textarea-autosize-sm {
     }
 
     .pole-compact-pill {
-        padding: 0.45rem 0.4rem;
-        font-size: 0.8rem;
+        padding: 0.25rem 0.4rem;
+        font-size: 0.75rem;
         text-align: center;
-        line-height: 1.15;
+        line-height: 1.4;
     }
 
     .pole-epi-grid {
@@ -3154,16 +3154,15 @@ textarea.form-control.textarea-autosize.textarea-autosize-sm {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.45rem;
-    padding: 0.45rem 0.7rem;
-    border-radius: 0.55rem;
+    gap: 0.35rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--bs-border-radius-sm);
     border: 1px solid var(--bs-border-color);
     background-color: var(--bs-body-bg);
     cursor: pointer;
-    font-weight: 600;
-    font-size: 0.85rem;
-    min-block-size: 40px;
-    line-height: 1.2;
+    font-weight: 500;
+    font-size: 0.765625rem;
+    line-height: 1.5;
     text-align: center;
     transition: border-color 0.15s ease, background-color 0.15s ease;
 }
@@ -3190,3 +3189,52 @@ textarea.form-control.textarea-autosize.textarea-autosize-sm {
     color: #ffffff;
 }
 
+.order-form-actions .btn {
+    padding-inline: 1rem;
+    white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+    .order-form-actions {
+        gap: 0.35rem !important;
+    }
+
+    .order-form-actions .btn {
+        padding: 0.42rem 0.55rem;
+        font-size: 0.78rem;
+        gap: 0.25rem !important;
+    }
+}
+
+@media (max-width: 400px) {
+    .order-form-actions {
+        gap: 0.25rem !important;
+    }
+
+    .order-form-actions .btn {
+        padding: 0.4rem 0.42rem;
+        font-size: 0.72rem;
+        gap: 0.2rem !important;
+    }
+
+    .order-form-actions .btn i {
+        font-size: 0.85rem;
+    }
+}
+
+
+/* =============================================
+   Registro de Auditoría
+   ============================================= */
+.audit-action-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 145px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.audit-summary-truncate {
+    max-width: 360px;
+}

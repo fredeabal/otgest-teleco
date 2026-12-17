@@ -610,27 +610,21 @@ $selectedCompanionIds = array_values(array_unique(array_diff($selectedCompanionI
     </details>
 
     <!-- ACCIONES FINALES DEL PARTE -->
-    <div class="pole-form-actions mb-4">
-        <div class="pole-form-actions-grid">
-            <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center justify-content-center gap-1" data-save-action="save">
-                <i class="ti ti-device-floppy" aria-hidden="true"></i>
-                <span><?= $isEdit ? 'Guardar cambios' : 'Guardar parte' ?></span>
+    <div class="order-form-actions d-flex justify-content-center flex-nowrap mt-4 gap-2 border-top pt-4 pb-5">
+        <a href="<?= !empty($linkedOrder) ? site_url('orders/edit/' . $linkedOrder['ot_id']) : site_url('orders') ?>" class="btn btn-sm btn-dark d-inline-flex align-items-center justify-content-center gap-1">
+            <i class="ti ti-x" aria-hidden="true"></i>
+            <span>Cancelar</span>
+        </a>
+        <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center justify-content-center gap-1" data-save-action="save">
+            <i class="ti ti-device-floppy" aria-hidden="true"></i>
+            <span><?= $isEdit ? 'Guardar cambios' : 'Guardar parte' ?></span>
+        </button>
+        <?php if ($isEdit): ?>
+            <button type="submit" form="delete-pole-report-form" class="btn btn-sm btn-danger d-inline-flex align-items-center justify-content-center gap-1">
+                <i class="ti ti-trash" aria-hidden="true"></i>
+                <span>Eliminar</span>
             </button>
-            <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center justify-content-center gap-1" data-save-action="save_and_next">
-                <i class="ti ti-copy" aria-hidden="true"></i>
-                <span>Guardar y +1 poste</span>
-            </button>
-            <a href="<?= !empty($linkedOrder) ? site_url('orders/edit/' . $linkedOrder['ot_id']) : site_url('orders') ?>" class="btn btn-sm btn-dark d-inline-flex align-items-center justify-content-center gap-1">
-                <i class="ti ti-x" aria-hidden="true"></i>
-                <span>Cancelar</span>
-            </a>
-            <?php if ($isEdit): ?>
-                <button type="submit" form="delete-pole-report-form" class="btn btn-sm btn-danger d-inline-flex align-items-center justify-content-center gap-1">
-                    <i class="ti ti-trash" aria-hidden="true"></i>
-                    <span>Eliminar</span>
-                </button>
-            <?php endif; ?>
-        </div>
+        <?php endif; ?>
     </div>
 </form>
 
@@ -648,4 +642,6 @@ $selectedCompanionIds = array_values(array_unique(array_diff($selectedCompanionI
         technicians: <?= json_encode($technicians, JSON_UNESCAPED_UNICODE) ?>
     };
 </script>
+<script src="<?= base_url('assets/js/pole-report/form-controls.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/pole-report/form-controls.js') ?>"></script>
+<script src="<?= base_url('assets/js/pole-report/map-snapshot.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/pole-report/map-snapshot.js') ?>"></script>
 <script src="<?= base_url('assets/js/pole-report-editor.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/pole-report-editor.js') ?>"></script>

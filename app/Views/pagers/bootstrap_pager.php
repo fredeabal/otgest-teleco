@@ -1,6 +1,7 @@
 <?php
 /** @var \CodeIgniter\Pager\PagerRenderer $pager */
-$pager->setSurroundCount(0);
+// No llamar a setSurroundCount(0): PagerRenderer::updatePages(0) fija $last = $current
+// y provoca que hasNextPage() devuelva siempre false.
 $hasPrev     = $pager->hasPreviousPage();
 $hasNext     = $pager->hasNextPage();
 $currentPage = $pager->getCurrentPageNumber();

@@ -3,7 +3,7 @@
 <p align="center">
   <img src="public/assets/images/logos/light-logo.svg" alt="OtGest Logo" width="280">
   <br>
-  <b>Plataforma autohospedada de gestión, control y seguimiento de órdenes de trabajo (OT), basada en PHP (CodeIgniter 4) y SQLite3.</b>
+  <b>Plataforma autohospedada de gestión, control, facturación y seguimiento de órdenes de trabajo (OT) y partes de seguridad en postes, basada en PHP (CodeIgniter 4) y SQLite3.</b>
   <br><br>
   <a href="https://github.com/fredeabal/otgest-teleco/releases"><img src="https://img.shields.io/badge/version-2.0-orange.svg" alt="Version 2.0"></a>
   <a href="https://www.php.net/"><img src="https://img.shields.io/badge/PHP-8.2%2B-777BB4.svg" alt="PHP 8.2+"></a>
@@ -33,7 +33,7 @@ El script se encargará automáticamente de todo el proceso de instalación y co
 Para el correcto funcionamiento de todas las características de OtGest, se recomienda configurar:
 
 #### 1. 📧 Configuración de Correo (SMTP)
-OtGest utiliza el servicio de correo para enviar copias detalladas de las órdenes de trabajo directamente a los clientes y para la recuperación de contraseñas de los usuarios.
+OtGest utiliza el servicio de correo para enviar copias detalladas de las órdenes de trabajo (con sus adjuntos y PDFs de partes de postes), resúmenes de facturación mensual y recuperación de contraseñas de usuarios.
 1. Ve a **Ajustes SMTP** en la barra lateral del panel de administración.
 2. Introduce los datos de tu servidor de correo (Host, Puerto, Usuario, Contraseña y tipo de encriptación TLS/SSL).
 3. Utiliza la opción **Enviar Correo de Prueba** para verificar que la configuración sea correcta.
@@ -59,13 +59,33 @@ bash <(curl -s https://raw.githubusercontent.com/fredeabal/otgest-teleco/main/up
 
 ## ✨ Características Principales
 
-* 📊 **Dashboard de Métricas:** Panel visual con contador de órdenes agrupadas por tipo (Instalación, Avería, Modificación, Traslado, Portabilidad, Baja, Auditoría) y un gráfico histórico dinámico interactivo mediante ApexCharts.
-* ⚡ **Validación de Duplicados en Tiempo Real:** Al ingresar o editar un "Número de Orden", un script AJAX consulta al servidor instantáneamente. Si ya existe, se ilumina el campo en color de marca (`primary`), bloquea el envío y proporciona un enlace directo y discreto (sin subrayado) para abrir la orden existente.
-* 🔄 **Navegación de Órdenes Dinámica:** Botones de Anterior y Siguiente en la vista de detalle de cada orden. Respeta el sistema de permisos (un técnico normal solo navegará por sus propias órdenes y un administrador con acceso global navegará por toda la base de datos secuencialmente).
-* 📁 **Gestión de Archivos y Fotos (Dropzone):** Sube imágenes o documentos relacionados directamente a las órdenes de trabajo, con previsualización en tiempo real y carga limpia (eliminando físicamente archivos antiguos del servidor con `unlink` al ser reemplazados o borrados).
-* 📧 **Envío de Ficha por Correo:** Posibilidad de enviar la información y detalles completos de la orden de trabajo en formato email al cliente final.
-* 🛠️ **Mantenimiento Integrado:** Opciones para desfragmentar y optimizar la base de datos SQLite (`VACUUM`), limpiar sesiones activas, eliminar archivos de logs y depurador (Debugbar), y realizar copias de seguridad descargables o restaurar respaldos `.db`.
-* 🛡️ **Seguridad Basada en Roles (RBAC):** Control de acceso avanzado configurado mediante CodeIgniter Shield para regular los menús y acciones de Administradores y Técnicos.
+* 📊 **Dashboard de Métricas y Exportación CSV:** Panel visual con contador de órdenes agrupadas por tipo (Instalación, Avería, Modificación, Traslado, Portabilidad, Baja, Auditoría), gráfico histórico interactivo con ApexCharts y exportación filtrada a CSV protegida frente a inyección de fórmulas.
+* ⚡ **Validación de Duplicados en Tiempo Real:** Al ingresar o editar un "Número de Orden", una consulta AJAX verifica al instante si ya existe; si es así, resalta el campo y enlaza directamente a la orden existente.
+* 🔄 **Navegación de Órdenes Dinámica:** Botones de Anterior y Siguiente en la ficha de cada orden respetando los permisos (cada técnico navega solo por sus OTs; los administradores con acceso global navegan por toda la base de datos).
+* 🧗 **Partes de Seguridad en Postes:** Integrados directamente en cada orden de trabajo, con checklist de seguridad, datos del técnico (incluyendo DNI), editor interactivo de mapa de acometida con cálculo de distancia por recorrido, generación de PDF individual o consolidado por OT y adjunto automático al enviar la OT por correo.
+* 💶 **Facturación Mensual:** Resumen mensual de órdenes imputables con filtros por mes, año y técnico, desglose de importes, generación de informe en PDF y envío directo por correo electrónico.
+* 📁 **Gestión de Archivos, Plantillas y Tareas (To-Do):** Subida de fotos y evidencias por OT con limpieza física en servidor (`unlink`) al eliminar registros, plantillas reutilizables de texto por técnico y lista de tareas pendientes.
+* 📧 **Envío de Ficha por Correo:** Envío de la ficha completa de la orden de trabajo por SMTP incluyendo fotos adjuntas y los partes de postes en PDF.
+* 🛠️ **Mantenimiento y Backups Completos:** Desfragmentación y optimización de SQLite (`VACUUM`), índices de rendimiento, limpieza de sesiones/logs/debugbar y descarga/restauración de **copias completas en `.zip` (BD SQLite + `public/uploads/`)** o solo base de datos (`.db`/`.sqlite`) con validación de seguridad y rollback automático.
+* 🛡️ **Seguridad Basada en Roles (RBAC):** Control de acceso mediante CodeIgniter Shield, protección CSRF, cabeceras de seguridad, validación de rutas y permisos por módulo.
+
+---
+
+## 🧪 Tests Automatizados
+
+El proyecto cuenta con una suite de tests unitarios (`tests/unit/`) y de integración/E2E (`tests/feature/`) con PHPUnit que cubre lógica de dominio (órdenes, analítica, facturación mensual, partes de postes, SMTP, gestión de usuarios y backups completos) y flujos completos HTTP con aislamiento de permisos.
+
+Para ejecutar toda la suite de tests:
+
+```bash
+vendor/bin/phpunit --no-coverage
+```
+
+Para ejecutar un archivo de test concreto:
+
+```bash
+vendor/bin/phpunit --no-coverage tests/unit/SystemBackupTest.php
+```
 
 ---
 
@@ -74,9 +94,11 @@ bash <(curl -s https://raw.githubusercontent.com/fredeabal/otgest-teleco/main/up
 | Componente | Tecnología |
 | :--- | :--- |
 | **Backend Core** | CodeIgniter 4.x (PHP 8.2+) |
-| **Autenticación** | CodeIgniter Shield |
-| **Base de Datos** | SQLite3 |
+| **Autenticación y RBAC** | CodeIgniter Shield |
+| **Base de Datos** | SQLite3 (con índices de rendimiento y backups `VACUUM INTO`) |
+| **Generación de PDF** | Dompdf 3.x |
 | **Frontend** | Bootstrap 5 (Estética Dark Premium), SweetAlert2, ApexCharts, Flatpickr, Tabler Icons |
+| **Testing** | PHPUnit 10.5 (Tests Unitarios y Feature/E2E) |
 
 ---
 

@@ -15,15 +15,20 @@
         }
 
         const config = window.POLE_REPORT_CONFIG || {};
+        const controls = window.PoleReportFormControls;
 
-        initPoleTypeAndAccess(form);
-        initSafetyAlerts(form);
-        initLiveChecklistBadges(form);
-        initQuickJustificationChips(form);
-        initRememberDefaults(form);
-        initWorkersManager(form, config.technicians || []);
+        if (controls) {
+            controls.initPoleTypeAndAccess(form);
+            controls.initSafetyAlerts(form);
+            controls.initLiveChecklistBadges(form);
+            controls.initQuickJustificationChips(form);
+            controls.initRememberDefaults(form);
+            controls.initWorkersManager(form, config.technicians || []);
+        }
         const mapApi = initMapEditor(form, config);
-        initCollapsibleMap(mapApi);
+        if (controls) {
+            controls.initCollapsibleMap(mapApi);
+        }
 
         // Datepicker consistente con el resto de OtGest
         if (window.jQuery && typeof window.jQuery.fn.datepicker === 'function') {
@@ -66,392 +71,6 @@
     });
 
     // ---------------------------------------------------------------------
-    // Tipo de poste -> mostrar comprobaciones de madera y adaptar opción D
-    // ---------------------------------------------------------------------
-    function initPoleTypeAndAccess(form) {
-        const woodSection = document.getElementById('wood-checks-section');
-        const optionDInput = document.getElementById('access_method_d');
-        const optionDLabel = document.getElementById('access_method_d_label');
-
-        const optionDMap = {
-            madera: { value: 'TREPADORES', text: 'D/ Trepadores' },
-            hormigon: { value: 'ESTRIBOS', text: 'D/ Estribos' },
-            fibra: { value: 'HERRAMIENTA_ESPECIAL', text: 'D/ Peldaños' },
-        };
-
-        function refreshPoleType() {
-            const checked = form.querySelector('input[name="pr_pole_type"]:checked');
-            const type = checked ? checked.value : 'madera';
-
-            if (woodSection) {
-                woodSection.classList.toggle('d-none', type !== 'madera');
-            }
-
-            if (optionDInput && optionDLabel && optionDMap[type]) {
-                optionDInput.value = optionDMap[type].value;
-                optionDLabel.textContent = optionDMap[type].text;
-            }
-        }
-
-        form.querySelectorAll('input[name="pr_pole_type"]').forEach(function (radio) {
-            radio.addEventListener('change', refreshPoleType);
-        });
-
-        // Re-evaluar visibilidad de escalera cuando cambia medio de acceso
-        const ladderDetails = document.getElementById('ladder-details');
-        function refreshLadderHint() {
-            if (!ladderDetails) {
-                return;
-            }
-            const method = getRadioVal(form, 'pr_access_method', 'ESCALERA_PATAS');
-            const usesLadder = method === 'ESCALERA_PATAS' || method === 'ESCALERA';
-            ladderDetails.classList.toggle('opacity-75', !usesLadder);
-        }
-        form.querySelectorAll('input[name="pr_access_method"]').forEach(function (r) {
-            r.addEventListener('change', refreshLadderHint);
-        });
-        refreshLadderHint();
-
-        refreshPoleType();
-    }
-
-    // ---------------------------------------------------------------------
-    // Badges de resumen en vivo para acordeones (Poste, Escalera, EPIs/MEP)
-    // ---------------------------------------------------------------------
-    function initLiveChecklistBadges(form) {
-        const woodBadge = document.getElementById('badge-wood-summary');
-        const ladderBadge = document.getElementById('badge-ladder-summary');
-        const episBadge = document.getElementById('badge-epis-summary');
-        const allBadge = document.getElementById('badge-all-checks');
-
-        function updateBadges() {
-            const woodOk =
-                getRadioVal(form, 'wood[check_1_riostra]', '1') === '1' &&
-                getRadioVal(form, 'wood[check_2_buried]', 'SI') === 'SI' &&
-                getRadioVal(form, 'wood[check_3_visual]', 'SI') === 'SI' &&
-                getRadioVal(form, 'wood[check_4_push]', 'buen_estado') === 'buen_estado' &&
-                getRadioVal(form, 'wood[check_5_hammer]', 'buen_estado') === 'buen_estado' &&
-                getRadioVal(form, 'wood[check_6_punch]', 'buen_estado') === 'buen_estado' &&
-                getRadioVal(form, 'wood[conditions_changed]', 'NO') === 'NO';
-
-            if (woodBadge) {
-                woodBadge.textContent = woodOk ? 'Todo conforme' : 'Revisar incidencia';
-                woodBadge.className = 'badge fs-2 fw-semibold ' + (woodOk ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger');
-            }
-
-            const keys = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
-            let hasNo = getRadioVal(form, 'ladder[safe]', 'SI') === 'NO';
-            keys.forEach(function (k) {
-                if (getRadioVal(form, 'ladder[' + k + ']', 'SI') === 'NO') {
-                    hasNo = true;
-                }
-            });
-            if (ladderBadge) {
-                ladderBadge.textContent = hasNo ? 'Insegura / Revisar' : '7/7 OK';
-                ladderBadge.className = 'badge fs-2 fw-semibold ' + (hasNo ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success');
-            }
-
-            const episCount = form.querySelectorAll('input[name="epis[]"]:checked').length;
-            const mepOk =
-                getRadioVal(form, 'mep[mep_known]', 'SI') === 'SI' &&
-                getRadioVal(form, 'mep[tension_measures]', 'SI') === 'SI' &&
-                getRadioVal(form, 'mep[ppe_adequate]', 'SI') === 'SI';
-            if (episBadge) {
-                episBadge.textContent = episCount + ' EPIs · ' + (mepOk ? 'MEP OK' : 'MEP revisar');
-                episBadge.className = 'badge fs-2 fw-semibold ' + (mepOk ? 'bg-primary-subtle text-primary' : 'bg-warning-subtle text-warning');
-            }
-
-            if (allBadge) {
-                const weatherOk = getRadioVal(form, 'pr_weather_ok', 'SI') === 'SI';
-                const allOk = woodOk && !hasNo && mepOk && weatherOk;
-                allBadge.textContent = allOk ? 'Checks OK · ' + episCount + ' EPIs' : 'Revisar checks';
-                allBadge.className = 'badge fs-2 fw-semibold pole-summary-badge ' + (allOk ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger');
-            }
-        }
-
-        form.addEventListener('change', updateBadges);
-        updateBadges();
-    }
-
-    // ---------------------------------------------------------------------
-    // Recordar última empresa usada en localStorage para evitar teclearla
-    // ---------------------------------------------------------------------
-    function initRememberDefaults(form) {
-        const companyInput = document.getElementById('pr_company');
-        if (!companyInput) {
-            return;
-        }
-        try {
-            if (!companyInput.value.trim()) {
-                const lastCompany = localStorage.getItem('otgest_last_pole_company');
-                if (lastCompany) {
-                    companyInput.value = lastCompany;
-                }
-            }
-            form.addEventListener('submit', function () {
-                const val = companyInput.value.trim();
-                if (val) {
-                    localStorage.setItem('otgest_last_pole_company', val);
-                }
-            });
-        } catch (e) { }
-    }
-
-    // ---------------------------------------------------------------------
-    // Recalcular tamaño de Leaflet al abrir el acordeón del mapa
-    // ---------------------------------------------------------------------
-    function initCollapsibleMap(mapApi) {
-        const mapDetails = document.getElementById('map-details');
-        if (!mapDetails || !mapApi || typeof mapApi.invalidateSize !== 'function') {
-            return;
-        }
-        mapDetails.addEventListener('toggle', function () {
-            if (mapDetails.open) {
-                setTimeout(function () {
-                    mapApi.invalidateSize();
-                }, 120);
-            }
-        });
-    }
-
-    // ---------------------------------------------------------------------
-    // Alertas preventivas en tiempo real
-    // ---------------------------------------------------------------------
-    function initSafetyAlerts(form) {
-        const banner = document.getElementById('pole-safety-banner');
-        const list = document.getElementById('pole-safety-alerts-list');
-        if (!banner || !list) {
-            return;
-        }
-
-        function evaluate() {
-            const alerts = [];
-
-            const status = getRadioVal(form, 'pr_pole_status', 'BUENO');
-            if (status === 'MALO') {
-                alerts.push('POSTE DEFECTUOSO: Bajo ningún concepto se subirá al poste. Señalizar con DISCO ROJO a 1,5 m y notificar a la Unidad Responsable.');
-            }
-
-            const weather = getRadioVal(form, 'pr_weather_ok', 'SI');
-            if (weather === 'NO') {
-                alerts.push('CLIMATOLOGÍA ADVERSA: Valorar suspensión de los trabajos en altura hasta que existan condiciones seguras.');
-            }
-
-            const poleType = getRadioVal(form, 'pr_pole_type', 'madera');
-            const condChanged = getRadioVal(form, 'wood[conditions_changed]', 'NO');
-            if (poleType === 'madera' && condChanged === 'SI') {
-                alerts.push('CAMBIO DE CONDICIONES DEL POSTE: Se deben repetir todas las pruebas previas y rellenar un nuevo parte.');
-            }
-
-            const accessMethod = getRadioVal(form, 'pr_access_method', 'ESCALERA_PATAS');
-            const usesLadder = accessMethod === 'ESCALERA_PATAS' || accessMethod === 'ESCALERA';
-            const ladderKeys = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
-            let hasLadderNo = false;
-            ladderKeys.forEach(function (k) {
-                if (getRadioVal(form, 'ladder[' + k + ']', 'SI') === 'NO') {
-                    hasLadderNo = true;
-                }
-            });
-            const ladderSafe = getRadioVal(form, 'ladder[safe]', 'SI');
-            if (usesLadder && (hasLadderNo || ladderSafe === 'NO')) {
-                alerts.push('PROHIBIDO EL USO DE ESCALERA: Existe al menos una comprobación negativa. Contactar con el responsable para medio alternativo (PEMP).');
-            }
-
-            list.innerHTML = '';
-            if (alerts.length > 0) {
-                alerts.forEach(function (msg) {
-                    const li = document.createElement('li');
-                    li.textContent = msg;
-                    list.appendChild(li);
-                });
-                banner.classList.remove('d-none');
-            } else {
-                banner.classList.add('d-none');
-            }
-        }
-
-        form.addEventListener('change', evaluate);
-        evaluate();
-    }
-
-    function getRadioVal(form, name, fallback) {
-        const el = form.querySelector('input[name="' + name.replace(/"/g, '\\"') + '"]:checked');
-        return el ? el.value : fallback;
-    }
-
-    // ---------------------------------------------------------------------
-    // Chips rápidos para rellenar la justificación del apartado 6
-    // ---------------------------------------------------------------------
-    function initQuickJustificationChips(form) {
-        const textarea = document.getElementById('pr_access_justification');
-        if (!textarea) {
-            return;
-        }
-
-        form.querySelectorAll('[data-justify-text]').forEach(function (chip) {
-            chip.addEventListener('click', function () {
-                const text = chip.getAttribute('data-justify-text') || '';
-                if (!text) {
-                    return;
-                }
-                textarea.value = textarea.value.trim() ? textarea.value.trim() + '\n' + text : text;
-                textarea.focus();
-            });
-        });
-    }
-
-    // ---------------------------------------------------------------------
-    // Gestión de Recurso Preventivo y Compañeros (sincronizado con workers[])
-    // ---------------------------------------------------------------------
-    function initWorkersManager(form, technicians) {
-        const container = document.getElementById('workers-container');
-        const addBtn = document.getElementById('btn-add-worker');
-        const rpSelect = document.getElementById('rp_user_select');
-        const compSelect = document.getElementById('companion_users_select');
-        const signerNameInput = document.getElementById('pr_signer_name');
-        const signerDniInput = document.getElementById('pr_signer_dni');
-
-        if (!container) {
-            return;
-        }
-
-        let nextIndex = container.querySelectorAll('.pole-worker-row').length;
-
-        function findTech(id) {
-            return technicians.find(function (t) {
-                return Number(t.id) === Number(id);
-            }) || null;
-        }
-
-        function createWorkerRow(preset, isAuto) {
-            const idx = nextIndex++;
-            const row = document.createElement('div');
-            row.className = 'pole-worker-row mb-2';
-            if (isAuto) {
-                row.setAttribute('data-auto-worker', '1');
-            }
-
-            const nameVal = preset.name || '';
-            const dniVal = preset.dni || '';
-            const codeVal = preset.code || '';
-            const catVal = preset.category || 'I+M';
-            const isRp = Boolean(preset.is_rp);
-
-            row.innerHTML =
-                '<div class="d-flex justify-content-between align-items-center mb-2">' +
-                '<span class="small fw-semibold text-primary">Trabajador #' + (idx + 1) + '</span>' +
-                '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 btn-remove-worker" aria-label="Quitar trabajador">' +
-                '<i class="ti ti-trash"></i>' +
-                '</button>' +
-                '</div>' +
-                '<div class="row g-2">' +
-                '<div class="col-12 col-md-5">' +
-                '<label class="form-label small fw-semibold mb-1" for="w_name_' + idx + '">Nombre y apellidos</label>' +
-                '<input type="text" class="form-control" id="w_name_' + idx + '" name="workers[' + idx + '][name]" value="' + escapeAttr(nameVal) + '">' +
-                '</div>' +
-                '<div class="col-6 col-md-3">' +
-                '<label class="form-label small fw-semibold mb-1" for="w_dni_' + idx + '">DNI / NIF</label>' +
-                '<input type="text" class="form-control text-uppercase" id="w_dni_' + idx + '" name="workers[' + idx + '][dni]" value="' + escapeAttr(dniVal) + '" autocapitalize="characters" spellcheck="false">' +
-                '</div>' +
-                '<div class="col-6 col-md-2">' +
-                '<label class="form-label small fw-semibold mb-1" for="w_code_' + idx + '">Código</label>' +
-                '<input type="text" class="form-control" id="w_code_' + idx + '" name="workers[' + idx + '][code]" value="' + escapeAttr(codeVal) + '">' +
-                '</div>' +
-                '<div class="col-12 col-md-2">' +
-                '<label class="form-label small fw-semibold mb-1" for="w_cat_' + idx + '">Categoría</label>' +
-                '<input type="text" class="form-control" id="w_cat_' + idx + '" name="workers[' + idx + '][category]" value="' + escapeAttr(catVal) + '">' +
-                '</div>' +
-                '</div>' +
-                '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 mt-2 border-top">' +
-                '<div class="d-flex align-items-center gap-2">' +
-                '<span class="small text-muted">Formación</span>' +
-                '<div class="pole-segmented">' +
-                '<label><input class="d-none" type="radio" name="workers[' + idx + '][adequate_training]" value="SI" checked>SÍ</label>' +
-                '<label class="seg-no"><input class="d-none" type="radio" name="workers[' + idx + '][adequate_training]" value="NO">NO</label>' +
-                '</div>' +
-                '</div>' +
-                '<div class="d-flex align-items-center gap-2">' +
-                '<span class="small text-muted">Riesgos</span>' +
-                '<div class="pole-segmented">' +
-                '<label><input class="d-none" type="radio" name="workers[' + idx + '][knows_risks]" value="SI" checked>SÍ</label>' +
-                '<label class="seg-no"><input class="d-none" type="radio" name="workers[' + idx + '][knows_risks]" value="NO">NO</label>' +
-                '</div>' +
-                '</div>' +
-                '<div class="form-check form-switch mb-0">' +
-                '<input class="form-check-input" type="checkbox" role="switch" id="w_rp_' + idx + '" name="workers[' + idx + '][is_rp]" value="1"' + (isRp ? ' checked' : '') + '>' +
-                '<label class="form-check-label small fw-semibold" for="w_rp_' + idx + '">Es RP</label>' +
-                '</div>' +
-                '</div>';
-
-            container.appendChild(row);
-        }
-
-        function syncFromSelects() {
-            const rpId = rpSelect ? parseInt(rpSelect.value, 10) : 0;
-            const compId = compSelect ? parseInt(compSelect.value, 10) : 0;
-
-            // Eliminar filas auto-gestionadas previas (se conservan las manuales)
-            container.querySelectorAll('.pole-worker-row[data-auto-worker="1"]').forEach(function (el) {
-                el.remove();
-            });
-
-            if (rpId > 0) {
-                const rpTech = findTech(rpId);
-                if (rpTech) {
-                    createWorkerRow({
-                        name: rpTech.name || rpTech.username,
-                        dni: rpTech.dni || '',
-                        category: 'RP',
-                        is_rp: true,
-                    }, true);
-
-                    if (signerNameInput) {
-                        signerNameInput.value = rpTech.name || rpTech.username;
-                    }
-                    if (signerDniInput) {
-                        signerDniInput.value = rpTech.dni || '';
-                    }
-                }
-            }
-
-            if (compId > 0 && compId !== rpId) {
-                const tech = findTech(compId);
-                if (tech) {
-                    createWorkerRow({
-                        name: tech.name || tech.username,
-                        dni: tech.dni || '',
-                        category: 'I+M',
-                        is_rp: false,
-                    }, true);
-                }
-            }
-        }
-
-        if (rpSelect) {
-            rpSelect.addEventListener('change', syncFromSelects);
-        }
-        if (compSelect) {
-            compSelect.addEventListener('change', syncFromSelects);
-        }
-
-        container.addEventListener('click', function (e) {
-            const removeBtn = e.target.closest('.btn-remove-worker');
-            if (removeBtn) {
-                const row = removeBtn.closest('.pole-worker-row');
-                if (row) {
-                    row.remove();
-                }
-            }
-        });
-
-        if (addBtn) {
-            addBtn.addEventListener('click', function () {
-                createWorkerRow({ category: 'I+M', is_rp: false }, false);
-            });
-        }
-    }
-
-    // ---------------------------------------------------------------------
     // Editor de mapa interactivo Leaflet + trazado acometida + exportación PNG
     // ---------------------------------------------------------------------
     function initMapEditor(form, config) {
@@ -459,6 +78,11 @@
         if (!mapEl || typeof window.L === 'undefined') {
             return null;
         }
+
+        const snapshotApi = window.PoleReportMapSnapshot;
+        const escapeHtml = window.PoleReportFormControls
+            ? window.PoleReportFormControls.escapeHtml
+            : function (s) { return String(s); };
 
         const tileBaseUrl = config.tileBaseUrl || '/pole-reports/map-tile';
         const geocodeUrl = config.geocodeUrl || '/pole-reports/geocode';
@@ -472,7 +96,7 @@
         const statusLabel = document.getElementById('map-status-label');
         const layerSelect = document.getElementById('map-layer-select');
 
-        const initialData = parseInitialMapData(mapDataInput ? mapDataInput.value : '');
+        const initialData = snapshotApi.parseInitialMapData(mapDataInput ? mapDataInput.value : '');
         const defaultCenter = initialData.center || [42.3400, -7.8640]; // Galicia / España por defecto
         const defaultZoom = initialData.zoom || 15;
 
@@ -788,16 +412,7 @@
         }
 
         function calcDistanceMeters() {
-            let total = 0;
-            for (let i = 1; i < routeCoords.length; i++) {
-                total += haversineMeters(
-                    routeCoords[i - 1][0],
-                    routeCoords[i - 1][1],
-                    routeCoords[i][0],
-                    routeCoords[i][1]
-                );
-            }
-            return total;
+            return snapshotApi.calcRouteDistanceMeters(routeCoords);
         }
 
         function updateStats() {
@@ -841,145 +456,16 @@
             });
         }
 
-        // Renderizado compuesto Canvas 2D: tiles loaded + polilínea acometida + pines numerados + HUD
         function captureSnapshot() {
-            return new Promise(function (resolve) {
-                try {
-                    const rect = mapEl.getBoundingClientRect();
-                    const w = Math.max(Math.round(rect.width), 640);
-                    const h = Math.max(Math.round(rect.height), 360);
-
-                    const outCanvas = document.createElement('canvas');
-                    outCanvas.width = w;
-                    outCanvas.height = h;
-                    const ctx = outCanvas.getContext('2d');
-
-                    // Fondo base por si falta algún tile
-                    ctx.fillStyle = '#e2e8f0';
-                    ctx.fillRect(0, 0, w, h);
-
-                    // 1. Pintar tiles visibles del mapa (same-origin vía proxy)
-                    const tiles = mapEl.querySelectorAll('.leaflet-tile-pane img.leaflet-tile-loaded');
-                    tiles.forEach(function (img) {
-                        if (!img.complete || img.naturalWidth === 0) {
-                            return;
-                        }
-                        const tRect = img.getBoundingClientRect();
-                        const dx = tRect.left - rect.left;
-                        const dy = tRect.top - rect.top;
-                        try {
-                            ctx.drawImage(img, dx, dy, tRect.width, tRect.height);
-                        } catch (tileErr) { }
-                    });
-
-                    // 2. Pintar recorrido de la acometida (halo blanco + línea naranja + metros por vano)
-                    if (routeCoords.length >= 2) {
-                        const projected = routeCoords.map(function (c) {
-                            return map.latLngToContainerPoint(c);
-                        });
-
-                        ctx.save();
-                        ctx.lineCap = 'round';
-                        ctx.lineJoin = 'round';
-                        ctx.beginPath();
-                        ctx.moveTo(projected[0].x, projected[0].y);
-                        for (let i = 1; i < projected.length; i++) {
-                            ctx.lineTo(projected[i].x, projected[i].y);
-                        }
-                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-                        ctx.lineWidth = 7;
-                        ctx.stroke();
-
-                        ctx.strokeStyle = '#ff6b00';
-                        ctx.lineWidth = 4;
-                        ctx.stroke();
-
-                        // Etiquetas de distancia en cada vano
-                        ctx.font = 'bold 11px sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        for (let i = 1; i < projected.length; i++) {
-                            const segM = haversineMeters(
-                                routeCoords[i - 1][0],
-                                routeCoords[i - 1][1],
-                                routeCoords[i][0],
-                                routeCoords[i][1]
-                            );
-                            if (segM < 1) {
-                                continue;
-                            }
-                            const mx = (projected[i - 1].x + projected[i].x) / 2;
-                            const my = (projected[i - 1].y + projected[i].y) / 2;
-                            const txt = Math.round(segM) + ' m';
-                            const tw = ctx.measureText(txt).width + 10;
-                            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-                            ctx.fillRect(mx - tw / 2, my - 9, tw, 18);
-                            ctx.fillStyle = '#ffffff';
-                            ctx.fillText(txt, mx, my);
-                        }
-                        ctx.restore();
-                    }
-
-                    // 3. Pintar marcadores (CTO, Postes, Defectuosos, Cliente)
-                    points.forEach(function (pt) {
-                        const meta = pointMeta[pt.type] || pointMeta.pole;
-                        const px = map.latLngToContainerPoint([pt.lat, pt.lng]);
-
-                        ctx.save();
-                        ctx.beginPath();
-                        ctx.arc(px.x, px.y, 14, 0, Math.PI * 2);
-                        ctx.fillStyle = meta.color;
-                        ctx.fill();
-                        ctx.lineWidth = 2.5;
-                        ctx.strokeStyle = '#ffffff';
-                        ctx.stroke();
-
-                        ctx.font = 'bold 10px sans-serif';
-                        ctx.fillStyle = meta.textColor;
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        ctx.fillText(pt.badge || meta.short, px.x, px.y);
-
-                        // Etiqueta debajo del pin
-                        const lbl = pt.label || meta.label;
-                        ctx.font = 'bold 10px sans-serif';
-                        const lw = ctx.measureText(lbl).width + 10;
-                        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-                        ctx.fillRect(px.x - lw / 2, px.y + 17, lw, 16);
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillText(lbl, px.x, px.y + 25);
-                        ctx.restore();
-                    });
-
-                    // 4. Barra inferior de resumen
-                    const totalM = calcDistanceMeters();
-                    const hudParts = [];
-                    if (totalM > 0) {
-                        hudParts.push('Acometida: ' + totalM.toFixed(1) + ' m');
-                    }
-                    hudParts.push('Postes: ' + points.length);
-                    const hudText = hudParts.join(' | ');
-                    ctx.save();
-                    ctx.font = 'bold 11px sans-serif';
-                    const hudW = ctx.measureText(hudText).width + 18;
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-                    ctx.fillRect(10, h - 30, hudW, 22);
-                    ctx.fillStyle = '#ffffff';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(hudText, 19, h - 19);
-                    ctx.restore();
-
-                    const dataUrl = outCanvas.toDataURL('image/png');
-                    if (mapImageInput) {
-                        mapImageInput.value = dataUrl;
-                    }
-                    if (clearMapInput) {
-                        clearMapInput.value = '0';
-                    }
-                } catch (err) {
-                    setStatus('No se pudo generar la captura automática del mapa.');
-                }
-                resolve();
+            return snapshotApi.capture({
+                mapEl: mapEl,
+                map: map,
+                points: points,
+                routeCoords: routeCoords,
+                pointMeta: pointMeta,
+                mapImageInput: mapImageInput,
+                clearMapInput: clearMapInput,
+                onError: setStatus,
             });
         }
 
@@ -1000,40 +486,5 @@
                 return points.length > 0 || routeCoords.length > 0;
             },
         };
-    }
-
-    function parseInitialMapData(raw) {
-        if (!raw) {
-            return {};
-        }
-        try {
-            const parsed = JSON.parse(raw);
-            return parsed && typeof parsed === 'object' ? parsed : {};
-        } catch (e) {
-            return {};
-        }
-    }
-
-    function haversineMeters(lat1, lon1, lat2, lon2) {
-        const R = 6371000;
-        const toRad = function (deg) { return (deg * Math.PI) / 180; };
-        const dLat = toRad(lat2 - lat1);
-        const dLon = toRad(lon2 - lon1);
-        const a =
-            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-        return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a))));
-    }
-
-    function escapeAttr(str) {
-        return String(str)
-            .replace(/&/g, '&amp;')
-            .replace(/"/g, '&quot;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;');
-    }
-
-    function escapeHtml(str) {
-        return escapeAttr(str);
     }
 })();

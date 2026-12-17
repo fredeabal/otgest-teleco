@@ -233,4 +233,51 @@ final class OrdersAndSmtpE2ETest extends CIUnitTestCase
 
         $this->assertSame((int) $tech2->id, (int) $orderModel->find($orderId)['ot_usr']);
     }
+
+    public function testOrdersPaginationRendersWorkingNextAndPreviousLinks(): void
+    {
+        $tech = $this->createUser('tecnico_pag', 'pag@otgest.test', 'user');
+
+        $orderModel = new OrderModel();
+        $rows       = [];
+        for ($i = 1; $i <= 55; $i++) {
+            $rows[] = [
+                'ot_operadora' => 'MOVISTAR',
+                'ot_numero'    => sprintf('8000%04d', $i),
+                'ot_tipo'      => 'INSTALACION',
+                'ot_cliente'   => 'Cliente Paginacion ' . $i,
+                'ot_direccion' => 'Calle Pag ' . $i,
+                'ot_estado'    => 1,
+                'ot_fecha'     => '2026-12-17',
+                'ot_usr'       => $tech->id,
+                'ot_imputada'  => 0,
+                'ot_precio'    => 10,
+                'ot_txt'       => 'Texto ' . $i,
+            ];
+        }
+        $orderModel->insertBatch($rows);
+
+        // Página 1: debe mostrar enlaces habilitados a Siguiente y Última página (page=2)
+        $page1 = $this->actingAs($tech)->get('orders');
+        $page1->assertStatus(200);
+        $page1->assertSee('Página 1 de 2');
+        $page1->assertSee('80000055');
+        $page1->assertDontSee('80000001');
+        $body1 = $page1->getBody();
+        $this->assertStringContainsString('aria-label="Siguiente"', $body1);
+        $this->assertStringContainsString('page=2', $body1);
+        $this->assertStringNotContainsString('aria-label="Anterior"', $body1);
+
+        // Página 2: debe mostrar los 5 registros restantes y enlaces a Primera/Anterior (page=1)
+        \Config\Services::resetSingle('pager');
+        $page2 = $this->actingAs($tech)->get('orders', ['page' => '2']);
+        $page2->assertStatus(200);
+        $page2->assertSee('Página 2 de 2');
+        $page2->assertSee('80000001');
+        $page2->assertDontSee('80000055');
+        $body2 = $page2->getBody();
+        $this->assertStringContainsString('aria-label="Anterior"', $body2);
+        $this->assertStringContainsString('page=1', $body2);
+        $this->assertStringNotContainsString('aria-label="Siguiente"', $body2);
+    }
 }

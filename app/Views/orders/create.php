@@ -104,16 +104,16 @@
                         </div>
                     </div>
 
-                    <div class="d-flex justify-content-center flex-wrap mt-4 gap-2 border-top pt-4">
-                        <a href="<?= site_url('orders') ?>" class="btn btn-sm btn-dark px-3 d-inline-flex align-items-center gap-1">
+                    <div class="order-form-actions d-flex justify-content-center flex-nowrap mt-4 gap-2 border-top pt-4">
+                        <a href="<?= site_url('orders') ?>" class="btn btn-sm btn-dark d-inline-flex align-items-center justify-content-center gap-1">
                             <i class="ti ti-x"></i>
                             <span>Cancelar</span>
                         </a>
-                        <button type="submit" class="btn btn-sm btn-primary px-3 d-inline-flex align-items-center gap-1" data-after-save="">
+                        <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center justify-content-center gap-1" data-after-save="">
                             <i class="ti ti-device-floppy"></i>
                             <span>Guardar</span>
                         </button>
-                        <button type="submit" class="btn btn-sm btn-outline-primary px-3 d-inline-flex align-items-center gap-1" data-after-save="pole_report">
+                        <button type="submit" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center justify-content-center gap-1" data-after-save="pole_report">
                             <i class="ti ti-shield-check"></i>
                             <span>Guardar + postes</span>
                         </button>

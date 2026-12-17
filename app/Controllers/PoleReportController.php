@@ -121,6 +121,15 @@ class PoleReportController extends BaseController
         }
 
         $saveAction = (string) $this->request->getPost('save_action');
+        (new \App\Libraries\AuditLogger())->record(
+            'pole_reports',
+            'created',
+            'Creó el parte de postes #' . $insertId . (!empty($orderId) ? ' (OT #' . (int) $orderId . ')' : ''),
+            'pole_report',
+            (int) $insertId,
+            ['ot_id' => $orderId ?: null, 'pole_number' => $payload['pr_pole_number'] ?? null]
+        );
+
         if ($saveAction === 'save_and_next') {
             return redirect()->to('pole-reports/create?clone_from=' . $insertId)
                 ->with('message', 'Parte guardado. Datos precargados para el siguiente poste.');
@@ -196,6 +205,15 @@ class PoleReportController extends BaseController
             return redirect()->back()->withInput()->with('error', 'No se pudo actualizar el parte de postes.');
         }
 
+        (new \App\Libraries\AuditLogger())->record(
+            'pole_reports',
+            'updated',
+            'Actualizó el parte de postes #' . (int) $id . (!empty($orderId) ? ' (OT #' . (int) $orderId . ')' : ''),
+            'pole_report',
+            (int) $id,
+            ['ot_id' => $orderId ?: null, 'pole_number' => $payload['pr_pole_number'] ?? null]
+        );
+
         $saveAction = (string) $this->request->getPost('save_action');
         if ($saveAction === 'save_and_next') {
             return redirect()->to('pole-reports/create?clone_from=' . (int) $id)
@@ -232,6 +250,15 @@ class PoleReportController extends BaseController
         if ($result['status'] !== 'ok') {
             return redirect()->to('orders')->with('error', 'No se pudo eliminar el parte.');
         }
+
+        (new \App\Libraries\AuditLogger())->record(
+            'pole_reports',
+            'deleted',
+            'Eliminó el parte de postes #' . (int) $id . (!empty($otId) ? ' (OT #' . (int) $otId . ')' : ''),
+            'pole_report',
+            (int) $id,
+            ['ot_id' => $otId ?: null]
+        );
 
         if (!empty($otId)) {
             return redirect()->to('orders/edit/' . (int) $otId)->with('message', 'Parte de postes eliminado.');
@@ -303,52 +330,15 @@ class PoleReportController extends BaseController
     // ---------------------------------------------------------------------
     public function mapTile(string $layer, int $z, int $x, int $y)
     {
-        if ($z < 0 || $z > 20 || $x < 0 || $y < 0) {
-            return $this->response->setStatusCode(400);
+        $tile = (new \App\Libraries\PoleMapProxy())->fetchTile($layer, $z, $x, $y);
+        if ($tile['status'] !== 200) {
+            return $this->response->setStatusCode($tile['status']);
         }
 
-        $maxCoord = (1 << $z) - 1;
-        if ($x > $maxCoord || $y > $maxCoord) {
-            return $this->response->setStatusCode(400);
-        }
-
-        $url = match ($layer) {
-            'osm'  => "https://tile.openstreetmap.org/{$z}/{$x}/{$y}.png",
-            'esri' => "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{$z}/{$y}/{$x}",
-            'ign'  => "https://www.ign.es/wmts/pnoa-ma?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={$z}&TILEROW={$y}&TILECOL={$x}&FORMAT=image/jpeg",
-            default => null,
-        };
-
-        if ($url === null) {
-            return $this->response->setStatusCode(404);
-        }
-
-        $defaultMime = $layer === 'osm' ? 'image/png' : 'image/jpeg';
-
-        try {
-            $client   = \Config\Services::curlrequest(['timeout' => 8, 'http_errors' => false]);
-            $upstream = $client->get($url, [
-                'headers' => [
-                    'User-Agent' => 'OtGest/2.0 (PoleReportMapProxy)',
-                    'Accept'     => 'image/png,image/jpeg,image/*;q=0.8',
-                ],
-            ]);
-
-            $status = $upstream->getStatusCode();
-            if ($status !== 200) {
-                return $this->response->setStatusCode($status);
-            }
-
-            $contentType = $upstream->getHeaderLine('Content-Type') ?: $defaultMime;
-
-            return $this->response
-                ->setHeader('Content-Type', $contentType)
-                ->setHeader('Cache-Control', 'public, max-age=86400')
-                ->setBody((string) $upstream->getBody());
-        } catch (\Throwable $e) {
-            log_message('warning', 'PoleReportController::mapTile error: ' . $e->getMessage());
-            return $this->response->setStatusCode(502);
-        }
+        return $this->response
+            ->setHeader('Content-Type', $tile['content_type'])
+            ->setHeader('Cache-Control', 'public, max-age=86400')
+            ->setBody($tile['body']);
     }
 
     // ---------------------------------------------------------------------
@@ -356,51 +346,11 @@ class PoleReportController extends BaseController
     // ---------------------------------------------------------------------
     public function geocode()
     {
-        $q = trim((string) $this->request->getGet('q'));
-        if ($q === '' || mb_strlen($q) < 3) {
-            return $this->response->setStatusCode(400)->setJSON(['ok' => false, 'message' => 'Introduce una dirección más específica.']);
-        }
+        $res = (new \App\Libraries\PoleMapProxy())->geocode((string) $this->request->getGet('q'));
 
-        try {
-            $client   = \Config\Services::curlrequest(['timeout' => 8, 'http_errors' => false]);
-            $upstream = $client->get('https://nominatim.openstreetmap.org/search', [
-                'query' => [
-                    'q'              => $q,
-                    'format'         => 'json',
-                    'limit'          => 1,
-                    'countrycodes'   => 'es',
-                    'addressdetails' => 1,
-                ],
-                'headers' => [
-                    'User-Agent'      => 'OtGest/2.0 (PoleReportGeocoder)',
-                    'Accept-Language' => 'es',
-                ],
-            ]);
-
-            if ($upstream->getStatusCode() !== 200) {
-                return $this->response->setJSON(['ok' => false, 'message' => 'No se pudo consultar el servicio de direcciones.']);
-            }
-
-            $results = json_decode((string) $upstream->getBody(), true);
-            if (!is_array($results) || empty($results[0]['lat']) || empty($results[0]['lon'])) {
-                return $this->response->setJSON(['ok' => false, 'message' => 'No se encontró esa dirección en el mapa.']);
-            }
-
-            $first = $results[0];
-            $addr  = is_array($first['address'] ?? null) ? $first['address'] : [];
-
-            return $this->response->setJSON([
-                'ok'           => true,
-                'lat'          => (float) $first['lat'],
-                'lng'          => (float) $first['lon'],
-                'display_name' => (string) ($first['display_name'] ?? $q),
-                'town'         => (string) ($addr['town'] ?? $addr['village'] ?? $addr['city'] ?? $addr['municipality'] ?? ''),
-                'province'     => (string) ($addr['province'] ?? $addr['county'] ?? $addr['state'] ?? ''),
-            ]);
-        } catch (\Throwable $e) {
-            log_message('warning', 'PoleReportController::geocode error: ' . $e->getMessage());
-            return $this->response->setJSON(['ok' => false, 'message' => 'Error de conexión al geocodificar la dirección.']);
-        }
+        return $this->response
+            ->setStatusCode($res['status'])
+            ->setJSON($res['payload']);
     }
 
     // ---------------------------------------------------------------------

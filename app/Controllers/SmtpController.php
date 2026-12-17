@@ -50,6 +50,12 @@ class SmtpController extends BaseController
             'mailType'    => $this->request->getPost('mailType'),
         ]);
 
+        (new \App\Libraries\AuditLogger())->record(
+            'settings',
+            'updated',
+            'Actualizó la configuración SMTP (' . (string) $this->request->getPost('smtp_host') . ':' . (string) $this->request->getPost('smtp_port') . ')'
+        );
+
         return redirect()->back()->with('message', 'Ajustes SMTP guardados exitosamente.');
     }
 

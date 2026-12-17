@@ -15,7 +15,6 @@ $routes->group('', ['filter' => 'session'], static function ($routes) {
     $routes->get('profile', 'ProfileController::index');
     $routes->post('profile/update', 'ProfileController::update');
 
-    // Guía
     // Gestión de Órdenes de Trabajo (Orders)
     $routes->get('orders', 'OrderController::index');
     $routes->get('orders/create', 'OrderController::create');
@@ -27,7 +26,7 @@ $routes->group('', ['filter' => 'session'], static function ($routes) {
     $routes->post('orders/update/(:num)', 'OrderController::update/$1');
     $routes->post('orders/delete/(:num)', 'OrderController::delete/$1');
     $routes->post('orders/email/(:num)', 'OrderController::sendEmail/$1');
-    $routes->post('orders/check-numero', 'OrderController::checkNumero');
+    $routes->post('orders/check-numero', 'OrderController::checkNumero', ['filter' => 'throttle:check_numero,60,60']);
 
     // Gestión de Plantillas (Templates)
     $routes->get('templates', 'TemplateController::index');
@@ -48,8 +47,8 @@ $routes->group('', ['filter' => 'session'], static function ($routes) {
     $routes->post('pole-reports/update/(:num)', 'PoleReportController::update/$1');
     $routes->post('pole-reports/delete/(:num)', 'PoleReportController::delete/$1');
     $routes->get('pole-reports/pdf/(:num)', 'PoleReportController::pdf/$1');
-    $routes->get('pole-reports/map-tile/(:segment)/(:num)/(:num)/(:num)', 'PoleReportController::mapTile/$1/$2/$3/$4');
-    $routes->get('pole-reports/geocode', 'PoleReportController::geocode');
+    $routes->get('pole-reports/map-tile/(:segment)/(:num)/(:num)/(:num)', 'PoleReportController::mapTile/$1/$2/$3/$4', ['filter' => 'throttle:map_tile,240,60']);
+    $routes->get('pole-reports/geocode', 'PoleReportController::geocode', ['filter' => 'throttle:geocode,30,60']);
     $routes->get('orders/(:num)/pole-reports/pdf', 'PoleReportController::orderPdf/$1');
 
     // Gestión de Tareas (To-Do)
@@ -88,7 +87,10 @@ $routes->group('settings', ['filter' => ['session', 'permission:admin.settings']
     $routes->post('maintenance/optimize-db', 'MaintenanceController::optimizeDb');
     $routes->post('maintenance/clear-all', 'MaintenanceController::clearAll');
     $routes->get('maintenance/backup/download', 'MaintenanceController::downloadBackup');
+    $routes->get('maintenance/backup/download-full', 'MaintenanceController::downloadFullBackup');
     $routes->post('maintenance/backup/restore', 'MaintenanceController::restoreBackup');
+    $routes->get('audit', 'AuditLogController::index');
+    $routes->post('audit/purge', 'AuditLogController::purge');
 });
 
 // Ruta para cerrar sesión tras activar la cuenta
