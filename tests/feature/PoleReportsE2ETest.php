@@ -151,7 +151,7 @@ final class PoleReportsE2ETest extends CIUnitTestCase
             ],
         ]);
 
-        // 3. Guardar Poste 1 con firma, mapa y acción "Guardar y añadir siguiente poste"
+        // 3. Guardar Poste 1 con mapa y acción "Guardar y añadir siguiente poste"
         $store1 = $this->actingAs($tech1)->post('pole-reports/store', [
             csrf_token()              => csrf_hash(),
             'save_action'             => 'save_and_next',
@@ -177,7 +177,6 @@ final class PoleReportsE2ETest extends CIUnitTestCase
             'pr_signer_name'          => 'Juan Carlos Blanco',
             'pr_signer_dni'           => '76735710M',
             'pr_include_instructions' => '1',
-            'signature_data'          => $this->tinyPngDataUrl(),
             'map_data_json'           => $mapJson,
             'map_image_data'          => $this->tinyPngDataUrl(),
             'pr_map_notes'            => 'Vano de 55 m sobre pista rural.',
@@ -194,21 +193,16 @@ final class PoleReportsE2ETest extends CIUnitTestCase
 
         // Redirige a crear clonando el poste 1
         $store1->assertRedirectTo(site_url("pole-reports/create?clone_from={$report1Id}"));
-        $this->assertNotEmpty($report1['pr_signature_file']);
         $this->assertNotEmpty($report1['pr_map_image_file']);
 
-        $sig1Path = FCPATH . 'uploads/pole_reports/signatures/' . $report1['pr_signature_file'];
         $map1Path = FCPATH . 'uploads/pole_reports/maps/' . $report1['pr_map_image_file'];
-        $this->createdFiles[] = $sig1Path;
         $this->createdFiles[] = $map1Path;
-        $this->assertFileExists($sig1Path);
         $this->assertFileExists($map1Path);
 
-        // 4. Crear Poste 2 clonado del Poste 1 (heredando firma sin volver a firmar)
+        // 4. Crear Poste 2 clonado del Poste 1
         $store2 = $this->actingAs($tech1)->post('pole-reports/store', [
             csrf_token()              => csrf_hash(),
             'save_action'             => 'save',
-            'clone_from_id'           => (string) $report1Id,
             'ot_id'                   => (string) $orderId,
             'pr_company'              => 'Comfica',
             'pr_operator'             => 'MOVISTAR',
@@ -230,12 +224,6 @@ final class PoleReportsE2ETest extends CIUnitTestCase
 
         $allOrderReports = $reportModel->where('ot_id', $orderId)->findAll();
         $this->assertCount(2, $allOrderReports);
-        $report2 = $allOrderReports[1];
-        $this->assertNotEmpty($report2['pr_signature_file']);
-        $this->assertNotSame($report1['pr_signature_file'], $report2['pr_signature_file']);
-        $sig2Path = FCPATH . 'uploads/pole_reports/signatures/' . $report2['pr_signature_file'];
-        $this->createdFiles[] = $sig2Path;
-        $this->assertFileExists($sig2Path);
 
         // 5. Ficha de la orden muestra ambos partes y el enlace de PDF completo
         $orderShow = $this->actingAs($tech1)->get("orders/edit/{$orderId}");
@@ -270,8 +258,6 @@ final class PoleReportsE2ETest extends CIUnitTestCase
         $delOrder->assertRedirectTo(site_url('orders'));
 
         $this->assertCount(0, $reportModel->where('ot_id', $orderId)->findAll());
-        $this->assertFileDoesNotExist($sig1Path);
         $this->assertFileDoesNotExist($map1Path);
-        $this->assertFileDoesNotExist($sig2Path);
     }
 }

@@ -121,26 +121,18 @@ final class PoleReportTest extends CIUnitTestCase
         $this->assertCount(4, $alerts);
     }
 
-    public function testSaveCopyAndDeleteBase64AssetsAndRenderPdf(): void
+    public function testSaveAndDeleteBase64MapAssetAndRenderPdf(): void
     {
         $lifecycle = new PoleReportLifecycle(null, null, null, $this->tempUploadsDir);
 
         // Rechaza payload no válido
-        $this->assertNull($lifecycle->saveBase64Image('not-an-image', PoleReportLifecycle::SUBDIR_SIGNATURES));
+        $this->assertNull($lifecycle->saveBase64Image('not-an-image', PoleReportLifecycle::SUBDIR_MAPS));
 
-        // Guarda PNG válido de firma y mapa
-        $sigFile = $lifecycle->saveBase64Image($this->tinyPngDataUrl(), PoleReportLifecycle::SUBDIR_SIGNATURES, 'sig');
+        // Guarda PNG válido del mapa
         $mapFile = $lifecycle->saveBase64Image($this->tinyPngDataUrl(), PoleReportLifecycle::SUBDIR_MAPS, 'map');
 
-        $this->assertNotNull($sigFile);
         $this->assertNotNull($mapFile);
-        $this->assertFileExists($lifecycle->getUploadsDir(PoleReportLifecycle::SUBDIR_SIGNATURES) . '/' . $sigFile);
         $this->assertFileExists($lifecycle->getUploadsDir(PoleReportLifecycle::SUBDIR_MAPS) . '/' . $mapFile);
-
-        // Copiar firma al clonar poste
-        $sigCopy = $lifecycle->copyAssetFile($sigFile, PoleReportLifecycle::SUBDIR_SIGNATURES, 'sig');
-        $this->assertNotNull($sigCopy);
-        $this->assertNotSame($sigFile, $sigCopy);
 
         // Preparar y renderizar PDF con Dompdf (pág. 1 + reverso + mapa anexo)
         $fakeUser = (object) ['name' => 'Juan Carlos Blanco', 'dni' => '76735710M', 'username' => 'jcblanco'];
@@ -157,7 +149,6 @@ final class PoleReportTest extends CIUnitTestCase
         $report['pr_company']        = 'Comfica';
         $report['pr_town']           = 'Leiro';
         $report['pr_province']       = 'Ourense';
-        $report['pr_signature_file'] = $sigFile;
         $report['pr_map_image_file'] = $mapFile;
         $report['pr_map_data_json']  = json_encode([
             'layer'           => 'ign',
@@ -169,7 +160,6 @@ final class PoleReportTest extends CIUnitTestCase
         ]);
 
         $prepared = $lifecycle->prepareForRender($report);
-        $this->assertNotNull($prepared['signatureDataUri']);
         $this->assertNotNull($prepared['mapImageDataUri']);
 
         $renderer = new PoleReportPdfRenderer();
@@ -184,10 +174,8 @@ final class PoleReportTest extends CIUnitTestCase
         $this->assertGreaterThan(strlen($pdf['bytes']), strlen($batch['bytes']));
 
         // Limpieza en disco
-        $this->assertTrue($lifecycle->deleteAssetFile($sigFile, PoleReportLifecycle::SUBDIR_SIGNATURES));
-        $this->assertTrue($lifecycle->deleteAssetFile($sigCopy, PoleReportLifecycle::SUBDIR_SIGNATURES));
         $this->assertTrue($lifecycle->deleteAssetFile($mapFile, PoleReportLifecycle::SUBDIR_MAPS));
-        $this->assertFileDoesNotExist($lifecycle->getUploadsDir(PoleReportLifecycle::SUBDIR_SIGNATURES) . '/' . $sigFile);
+        $this->assertFileDoesNotExist($lifecycle->getUploadsDir(PoleReportLifecycle::SUBDIR_MAPS) . '/' . $mapFile);
     }
 
     public function testUserAccountManagerNormalizesAndValidatesDni(): void

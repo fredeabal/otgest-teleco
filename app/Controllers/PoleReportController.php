@@ -86,7 +86,7 @@ class PoleReportController extends BaseController
             }
         }
 
-        $data = $this->buildFormViewData($report, $linkedOrder, false, $cloneFrom ? (int) $cloneFrom['pr_id'] : null);
+        $data = $this->buildFormViewData($report, $linkedOrder, false);
 
         echo view('template/header', ['title' => 'Nuevo Parte de Postes']);
         echo view('pole_reports/form', $data);
@@ -111,32 +111,8 @@ class PoleReportController extends BaseController
 
         $payload = $this->extractReportPayload($orderId, (int) $user->id);
 
-        // Firma manuscrita: nueva del canvas o heredada al clonar otro poste
-        $signatureData = (string) $this->request->getPost('signature_data');
-        $clearSig      = (string) $this->request->getPost('clear_signature') === '1';
-        $cloneFromId   = $this->request->getPost('clone_from_id');
-
-        if ($signatureData !== '') {
-            $savedSig = $this->lifecycle->saveBase64Image($signatureData, PoleReportLifecycle::SUBDIR_SIGNATURES, 'sig');
-            if ($savedSig !== null) {
-                $payload['pr_signature_file'] = $savedSig;
-            }
-        } elseif (!$clearSig && $cloneFromId !== null && ctype_digit((string) $cloneFromId)) {
-            $cloneLookup = $this->lifecycle->findAuthorizedReport((int) $cloneFromId, $user);
-            if ($cloneLookup['status'] === 'ok' && !empty($cloneLookup['report']['pr_signature_file'])) {
-                $payload['pr_signature_file'] = $this->lifecycle->copyAssetFile(
-                    $cloneLookup['report']['pr_signature_file'],
-                    PoleReportLifecycle::SUBDIR_SIGNATURES,
-                    'sig'
-                );
-            }
-        }
-
-        // Imagen del mapa: subida manual (fallback) o captura desde el editor Leaflet
-        $mapFileResult = $this->handleMapImageUpload(null);
-        if ($mapFileResult['error'] !== null) {
-            return redirect()->back()->withInput()->with('error', $mapFileResult['error']);
-        }
+        // Imagen del mapa generada automáticamente desde el editor Leaflet
+        $mapFileResult = $this->handleMapImage(null);
         $payload['pr_map_image_file'] = $mapFileResult['filename'];
 
         $insertId = $this->reportModel->insert($payload);
@@ -176,7 +152,7 @@ class PoleReportController extends BaseController
 
         $report      = $lookup['report'];
         $linkedOrder = !empty($report['ot_id']) ? $this->orderModel->find((int) $report['ot_id']) : null;
-        $data        = $this->buildFormViewData($report, $linkedOrder, true, null);
+        $data        = $this->buildFormViewData($report, $linkedOrder, true);
 
         echo view('template/header', ['title' => 'Editar Parte de Postes']);
         echo view('pole_reports/form', $data);
@@ -210,27 +186,8 @@ class PoleReportController extends BaseController
 
         $payload = $this->extractReportPayload($orderId, (int) $existing['pr_usr']);
 
-        // Firma manuscrita
-        $signatureData = (string) $this->request->getPost('signature_data');
-        $clearSig      = (string) $this->request->getPost('clear_signature') === '1';
-        $oldSigFile    = $existing['pr_signature_file'] ?? null;
-
-        if ($signatureData !== '') {
-            $savedSig = $this->lifecycle->saveBase64Image($signatureData, PoleReportLifecycle::SUBDIR_SIGNATURES, 'sig');
-            if ($savedSig !== null) {
-                $payload['pr_signature_file'] = $savedSig;
-                $this->lifecycle->deleteAssetFile($oldSigFile, PoleReportLifecycle::SUBDIR_SIGNATURES);
-            }
-        } elseif ($clearSig) {
-            $this->lifecycle->deleteAssetFile($oldSigFile, PoleReportLifecycle::SUBDIR_SIGNATURES);
-            $payload['pr_signature_file'] = null;
-        }
-
-        // Imagen del mapa
-        $mapFileResult = $this->handleMapImageUpload($existing['pr_map_image_file'] ?? null);
-        if ($mapFileResult['error'] !== null) {
-            return redirect()->back()->withInput()->with('error', $mapFileResult['error']);
-        }
+        // Imagen del mapa generada automáticamente desde el editor Leaflet
+        $mapFileResult = $this->handleMapImage($existing['pr_map_image_file'] ?? null);
         if ($mapFileResult['changed']) {
             $payload['pr_map_image_file'] = $mapFileResult['filename'];
         }
@@ -587,63 +544,33 @@ class PoleReportController extends BaseController
     }
 
     // ---------------------------------------------------------------------
-    // Procesar imagen del mapa (subida manual o captura automática en base64)
+    // Procesar imagen del mapa (captura automática en base64 o limpieza)
     // ---------------------------------------------------------------------
-    private function handleMapImageUpload(?string $existingFile): array
+    private function handleMapImage(?string $existingFile): array
     {
-        $clearMap = (string) $this->request->getPost('clear_map_image') === '1';
-
-        $uploaded = $this->request->getFile('map_image_upload');
-        if ($uploaded && $uploaded->isValid() && !$uploaded->hasMoved()) {
-            $uploadRules = [
-                'map_image_upload' => [
-                    'label' => 'Imagen del mapa',
-                    'rules' => [
-                        'uploaded[map_image_upload]',
-                        'is_image[map_image_upload]',
-                        'mime_in[map_image_upload,image/jpg,image/jpeg,image/png,image/webp]',
-                        'max_size[map_image_upload,5120]',
-                    ],
-                ],
-            ];
-
-            if (!$this->validate($uploadRules)) {
-                return ['changed' => false, 'filename' => $existingFile, 'error' => 'La imagen del mapa debe ser JPG, PNG o WEBP de máximo 5 MB.'];
-            }
-
-            $targetDir = $this->lifecycle->getUploadsDir(PoleReportLifecycle::SUBDIR_MAPS);
-            if (!is_dir($targetDir)) {
-                mkdir($targetDir, 0755, true);
-            }
-
-            $newName = 'map_' . date('Ymd_His') . '_' . bin2hex(random_bytes(5)) . '.' . strtolower($uploaded->getExtension() ?: 'png');
-            $uploaded->move($targetDir, $newName);
-            $this->lifecycle->deleteAssetFile($existingFile, PoleReportLifecycle::SUBDIR_MAPS);
-
-            return ['changed' => true, 'filename' => $newName, 'error' => null];
-        }
-
+        $clearMap     = (string) $this->request->getPost('clear_map_image') === '1';
         $mapImageData = (string) $this->request->getPost('map_image_data');
+
         if ($mapImageData !== '') {
             $savedMap = $this->lifecycle->saveBase64Image($mapImageData, PoleReportLifecycle::SUBDIR_MAPS, 'map');
             if ($savedMap !== null) {
                 $this->lifecycle->deleteAssetFile($existingFile, PoleReportLifecycle::SUBDIR_MAPS);
-                return ['changed' => true, 'filename' => $savedMap, 'error' => null];
+                return ['changed' => true, 'filename' => $savedMap];
             }
         }
 
         if ($clearMap && $existingFile !== null) {
             $this->lifecycle->deleteAssetFile($existingFile, PoleReportLifecycle::SUBDIR_MAPS);
-            return ['changed' => true, 'filename' => null, 'error' => null];
+            return ['changed' => true, 'filename' => null];
         }
 
-        return ['changed' => false, 'filename' => $existingFile, 'error' => null];
+        return ['changed' => false, 'filename' => $existingFile];
     }
 
     // ---------------------------------------------------------------------
     // Construir datos compartidos para el formulario de creación / edición
     // ---------------------------------------------------------------------
-    private function buildFormViewData(array $report, ?array $linkedOrder, bool $isEdit, ?int $cloneFromId): array
+    private function buildFormViewData(array $report, ?array $linkedOrder, bool $isEdit): array
     {
         // Lista de técnicos activos para selector rápido de cuadrilla (con DNI)
         $usersProvider = auth()->getProvider();
@@ -673,7 +600,6 @@ class PoleReportController extends BaseController
 
         return [
             'isEdit'      => $isEdit,
-            'cloneFromId' => $cloneFromId,
             'report'      => $report,
             'linkedOrder' => $linkedOrder,
             'technicians' => $technicians,

@@ -32,10 +32,7 @@ $ladder = is_array(old('ladder')) ? array_merge($checklist['ladder'], old('ladde
 $epis   = is_array(old('epis')) ? old('epis') : ($checklist['epis'] ?? []);
 $mep    = is_array(old('mep')) ? array_merge($checklist['mep'], old('mep')) : $checklist['mep'];
 
-$savedMapUrl = !empty($report['pr_map_image_file'])
-    ? base_url('uploads/pole_reports/maps/' . $report['pr_map_image_file'])
-    : null;
-$hasExistingMap = !empty($savedMapUrl) || !empty(old('map_data_json', $report['pr_map_data_json'] ?? ''));
+$hasExistingMap = !empty($report['pr_map_image_file']) || !empty(old('map_data_json', $report['pr_map_data_json'] ?? ''));
 
 // Resolver selección inicial de Recurso Preventivo y Compañeros a partir de los trabajadores
 $selectedRpId         = null;
@@ -102,13 +99,10 @@ $selectedCompanionIds = array_values(array_unique(array_diff($selectedCompanionI
     </div>
 </div>
 
-<form id="pole-report-form" action="<?= $formAction ?>" method="POST" enctype="multipart/form-data" autocomplete="off">
+<form id="pole-report-form" action="<?= $formAction ?>" method="POST" autocomplete="off">
     <?= csrf_field() ?>
     <input type="hidden" name="save_action" id="save_action" value="save">
     <input type="hidden" name="ot_id" value="<?= esc(old('ot_id', $report['ot_id'] ?? '')) ?>">
-    <?php if (!empty($cloneFromId)): ?>
-        <input type="hidden" name="clone_from_id" value="<?= (int) $cloneFromId ?>">
-    <?php endif; ?>
 
     <!-- ===============================================================
          TARJETA PRINCIPAL: SOLO LO IMPRESCINDIBLE EN CAMPO
@@ -279,26 +273,15 @@ $selectedCompanionIds = array_values(array_unique(array_diff($selectedCompanionI
 
             <div class="pole-map-stats mb-2" aria-live="polite">
                 <div class="d-flex flex-wrap gap-3 small">
-                    <span>Distancia: <strong id="map-distance-label">0 m</strong></span>
+                    <span id="map-distance-wrap" class="d-none">Distancia: <strong id="map-distance-label">0 m</strong></span>
                     <span>Postes: <strong id="map-points-label">0</strong></span>
                 </div>
-                <span id="map-status-label" class="small text-muted">Se adjunta automáticamente al PDF.</span>
+                <span id="map-status-label" class="small text-muted d-none"></span>
             </div>
 
-            <div class="row g-2 align-items-start">
-                <div class="col-md-6">
-                    <div id="map-snapshot-preview-wrapper" class="mb-2 <?= $savedMapUrl ? '' : 'd-none' ?>">
-                        <img id="map-snapshot-preview" src="<?= $savedMapUrl ? esc($savedMapUrl) : '' ?>" alt="Vista previa del mapa" class="pole-map-preview-img">
-                    </div>
-                    <label for="map_image_upload" class="btn btn-primary btn-sm">
-                        <i class="ti ti-upload me-1" aria-hidden="true"></i>Subir captura manual
-                    </label>
-                    <input type="file" id="map_image_upload" name="map_image_upload" class="d-none" accept="image/png,image/jpeg,image/webp">
-                </div>
-                <div class="col-md-6">
-                    <label for="pr_map_notes" class="form-label small fw-semibold mb-1">Notas del recorrido</label>
-                    <textarea class="form-control" id="pr_map_notes" name="pr_map_notes" rows="2"><?= old('pr_map_notes', esc($report['pr_map_notes'] ?? '')) ?></textarea>
-                </div>
+            <div>
+                <label for="pr_map_notes" class="form-label small fw-semibold mb-1">Notas del recorrido</label>
+                <textarea class="form-control" id="pr_map_notes" name="pr_map_notes" rows="2"><?= old('pr_map_notes', esc($report['pr_map_notes'] ?? '')) ?></textarea>
             </div>
         </div>
     </details>
@@ -628,25 +611,25 @@ $selectedCompanionIds = array_values(array_unique(array_diff($selectedCompanionI
 
     <!-- ACCIONES FINALES DEL PARTE -->
     <div class="pole-form-actions mb-4">
-        <div class="pole-form-actions-grid d-md-flex align-items-center justify-content-center gap-2">
-            <a href="<?= !empty($linkedOrder) ? site_url('orders/edit/' . $linkedOrder['ot_id']) : site_url('orders') ?>" class="btn btn-sm btn-dark px-3 d-inline-flex align-items-center justify-content-center gap-1">
+        <div class="pole-form-actions-grid">
+            <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center justify-content-center gap-1" data-save-action="save">
+                <i class="ti ti-device-floppy" aria-hidden="true"></i>
+                <span><?= $isEdit ? 'Guardar cambios' : 'Guardar parte' ?></span>
+            </button>
+            <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center justify-content-center gap-1" data-save-action="save_and_next">
+                <i class="ti ti-copy" aria-hidden="true"></i>
+                <span>Guardar y +1 poste</span>
+            </button>
+            <a href="<?= !empty($linkedOrder) ? site_url('orders/edit/' . $linkedOrder['ot_id']) : site_url('orders') ?>" class="btn btn-sm btn-dark d-inline-flex align-items-center justify-content-center gap-1">
                 <i class="ti ti-x" aria-hidden="true"></i>
                 <span>Cancelar</span>
             </a>
             <?php if ($isEdit): ?>
-                <button type="submit" form="delete-pole-report-form" class="btn btn-sm btn-danger px-3 d-inline-flex align-items-center justify-content-center gap-1">
+                <button type="submit" form="delete-pole-report-form" class="btn btn-sm btn-danger d-inline-flex align-items-center justify-content-center gap-1">
                     <i class="ti ti-trash" aria-hidden="true"></i>
                     <span>Eliminar</span>
                 </button>
             <?php endif; ?>
-            <button type="submit" class="btn btn-sm btn-outline-primary px-3 d-inline-flex align-items-center justify-content-center gap-1" data-save-action="save_and_next">
-                <i class="ti ti-copy" aria-hidden="true"></i>
-                <span>Guardar y +1 poste</span>
-            </button>
-            <button type="submit" class="btn btn-sm btn-primary px-4 pole-btn-primary-full d-inline-flex align-items-center justify-content-center gap-1" data-save-action="save">
-                <i class="ti ti-device-floppy" aria-hidden="true"></i>
-                <span><?= $isEdit ? 'Guardar cambios' : 'Guardar parte' ?></span>
-            </button>
         </div>
     </div>
 </form>

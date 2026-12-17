@@ -7,7 +7,7 @@ use App\Models\PoleReportModel;
 use CodeIgniter\Database\BaseConnection;
 
 /**
- * Módulo de ciclo de vida, autorización, ficheros adjuntos (firmas y mapas)
+ * Módulo de ciclo de vida, autorización, ficheros adjuntos (mapas)
  * y borrado en cascada de Partes de Seguridad en Postes.
  */
 class PoleReportLifecycle
@@ -112,7 +112,7 @@ class PoleReportLifecycle
     }
 
     // ---------------------------------------------------------------------
-    // Guardar una imagen codificada en Data URL Base64 (firma o mapa)
+    // Guardar una imagen codificada en Data URL Base64 (captura del mapa)
     // ---------------------------------------------------------------------
     public function saveBase64Image(string $dataUrl, string $subdir, string $prefix = 'img'): ?string
     {
@@ -155,33 +155,7 @@ class PoleReportLifecycle
     }
 
     // ---------------------------------------------------------------------
-    // Copiar un fichero existente (ej. firma al clonar un parte para el siguiente poste)
-    // ---------------------------------------------------------------------
-    public function copyAssetFile(?string $sourceFilename, string $subdir, string $prefix = 'copy'): ?string
-    {
-        if ($sourceFilename === null || trim($sourceFilename) === '') {
-            return null;
-        }
-
-        $safeSource = basename($sourceFilename);
-        $sourcePath = $this->getUploadsDir($subdir) . DIRECTORY_SEPARATOR . $safeSource;
-        if (!is_file($sourcePath)) {
-            return null;
-        }
-
-        $ext      = pathinfo($safeSource, PATHINFO_EXTENSION) ?: 'png';
-        $newName  = $prefix . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(6)) . '.' . strtolower($ext);
-        $destPath = $this->getUploadsDir($subdir) . DIRECTORY_SEPARATOR . $newName;
-
-        if (!@copy($sourcePath, $destPath)) {
-            return null;
-        }
-
-        return $newName;
-    }
-
-    // ---------------------------------------------------------------------
-    // Eliminar un fichero físico de firma o mapa (Limpieza de Servidor)
+    // Eliminar un fichero físico adjunto (Limpieza de Servidor)
     // ---------------------------------------------------------------------
     public function deleteAssetFile(?string $filename, string $subdir): bool
     {
@@ -300,10 +274,6 @@ class PoleReportLifecycle
         $mapData   = PoleReportCatalog::decodeJson($report['pr_map_data_json'] ?? null, []);
         $alerts    = PoleReportCatalog::computeSafetyAlerts($report, $checklist);
 
-        $signatureDataUri = $this->fileToDataUri(
-            $report['pr_signature_file'] ?? null,
-            $this->getUploadsDir(self::SUBDIR_SIGNATURES)
-        );
         $mapImageDataUri = $this->fileToDataUri(
             $report['pr_map_image_file'] ?? null,
             $this->getUploadsDir(self::SUBDIR_MAPS)
@@ -321,7 +291,6 @@ class PoleReportLifecycle
             'checklist'           => $checklist,
             'mapData'             => $mapData,
             'safetyAlerts'        => $alerts,
-            'signatureDataUri'    => $signatureDataUri,
             'mapImageDataUri'     => $mapImageDataUri,
             'operatorLogoDataUri' => $operatorLogoDataUri,
         ];

@@ -54,10 +54,10 @@
 
             if (mapApi) {
                 mapApi.syncJson();
-                if (mapApi.hasMapContent() && !mapApi.hasManualFileSelected()) {
+                if (mapApi.hasMapContent()) {
                     e.preventDefault();
                     submitting = true;
-                    mapApi.captureSnapshot(false).finally(function () {
+                    mapApi.captureSnapshot().finally(function () {
                         form.submit();
                     });
                 }
@@ -466,9 +466,7 @@
         const mapDataInput = document.getElementById('map_data_json');
         const mapImageInput = document.getElementById('map_image_data');
         const clearMapInput = document.getElementById('clear_map_image');
-        const manualUploadInput = document.getElementById('map_image_upload');
-        const previewWrapper = document.getElementById('map-snapshot-preview-wrapper');
-        const previewImg = document.getElementById('map-snapshot-preview');
+        const distanceWrap = document.getElementById('map-distance-wrap');
         const distanceLabel = document.getElementById('map-distance-label');
         const pointsLabel = document.getElementById('map-points-label');
         const statusLabel = document.getElementById('map-status-label');
@@ -717,9 +715,6 @@
                 if (clearMapInput) {
                     clearMapInput.value = '1';
                 }
-                if (previewWrapper) {
-                    previewWrapper.classList.add('d-none');
-                }
                 updateStats();
                 syncJson();
                 setStatus('Croquis limpiado');
@@ -792,36 +787,6 @@
             });
         }
 
-        // Botón de vista previa / captura manual del croquis PNG
-        const captureBtn = document.getElementById('btn-map-capture');
-        if (captureBtn) {
-            captureBtn.addEventListener('click', function () {
-                captureSnapshot(true);
-            });
-        }
-
-        // Subida manual alternativa de imagen de croquis (FileReader preview)
-        if (manualUploadInput) {
-            manualUploadInput.addEventListener('change', function (e) {
-                const file = e.target.files && e.target.files[0];
-                if (!file) {
-                    return;
-                }
-                const reader = new FileReader();
-                reader.onload = function () {
-                    if (previewImg && previewWrapper) {
-                        previewImg.src = reader.result;
-                        previewWrapper.classList.remove('d-none');
-                    }
-                    if (clearMapInput) {
-                        clearMapInput.value = '0';
-                    }
-                    setStatus('Imagen manual cargada para adjuntar al PDF.');
-                };
-                reader.readAsDataURL(file);
-            });
-        }
-
         function calcDistanceMeters() {
             let total = 0;
             for (let i = 1; i < routeCoords.length; i++) {
@@ -837,6 +802,9 @@
 
         function updateStats() {
             const dist = calcDistanceMeters();
+            if (distanceWrap) {
+                distanceWrap.classList.toggle('d-none', dist <= 0);
+            }
             if (distanceLabel) {
                 distanceLabel.textContent = dist > 0 ? dist.toFixed(1).replace('.', ',') + ' m' : '0 m';
             }
@@ -847,7 +815,8 @@
 
         function setStatus(msg) {
             if (statusLabel) {
-                statusLabel.textContent = msg;
+                statusLabel.textContent = msg || '';
+                statusLabel.classList.toggle('d-none', !msg);
             }
         }
 
@@ -873,7 +842,7 @@
         }
 
         // Renderizado compuesto Canvas 2D: tiles loaded + polilínea acometida + pines numerados + HUD
-        function captureSnapshot(showFeedback) {
+        function captureSnapshot() {
             return new Promise(function (resolve) {
                 try {
                     const rect = mapEl.getBoundingClientRect();
@@ -984,7 +953,12 @@
 
                     // 4. Barra inferior de resumen
                     const totalM = calcDistanceMeters();
-                    const hudText = 'Acometida: ' + (totalM > 0 ? totalM.toFixed(1) + ' m' : 'sin trazar') + ' | Puntos: ' + points.length;
+                    const hudParts = [];
+                    if (totalM > 0) {
+                        hudParts.push('Acometida: ' + totalM.toFixed(1) + ' m');
+                    }
+                    hudParts.push('Postes: ' + points.length);
+                    const hudText = hudParts.join(' | ');
                     ctx.save();
                     ctx.font = 'bold 11px sans-serif';
                     const hudW = ctx.measureText(hudText).width + 18;
@@ -1002,17 +976,8 @@
                     if (clearMapInput) {
                         clearMapInput.value = '0';
                     }
-                    if (previewImg && previewWrapper) {
-                        previewImg.src = dataUrl;
-                        previewWrapper.classList.remove('d-none');
-                    }
-                    if (showFeedback) {
-                        setStatus('Vista previa del croquis generada lista para el PDF.');
-                    }
                 } catch (err) {
-                    if (showFeedback) {
-                        setStatus('No se pudo generar la captura automática; puedes adjuntar una captura manual abajo.');
-                    }
+                    setStatus('No se pudo generar la captura automática del mapa.');
                 }
                 resolve();
             });
@@ -1033,9 +998,6 @@
             },
             hasMapContent: function () {
                 return points.length > 0 || routeCoords.length > 0;
-            },
-            hasManualFileSelected: function () {
-                return Boolean(manualUploadInput && manualUploadInput.files && manualUploadInput.files.length > 0);
             },
         };
     }

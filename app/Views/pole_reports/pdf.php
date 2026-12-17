@@ -14,7 +14,6 @@ $chk = static function (bool $checked): string {
     $checklist    = $item['checklist'];
     $mapData      = $item['mapData'];
     $safetyAlerts = $item['safetyAlerts'];
-    $sigUri       = $item['signatureDataUri'];
     $mapUri       = $item['mapImageDataUri'];
     $opLogoUri    = $item['operatorLogoDataUri'];
 
@@ -428,9 +427,7 @@ $chk = static function (bool $checked): string {
             </td>
             <td class="w-40 text-center">
                 <div class="lbl">Firma del Recurso Preventivo</div>
-                <?php if (!empty($sigUri)): ?>
-                    <img src="<?= $sigUri ?>" alt="Firma" class="signature-img">
-                <?php elseif (!empty($report['pr_signer_name'])): ?>
+                <?php if (!empty($report['pr_signer_name'])): ?>
                     <div class="signature-name"><?= esc($report['pr_signer_name']) ?></div>
                 <?php else: ?>
                     <div class="signature-space">&nbsp;</div>
