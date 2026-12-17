@@ -1752,9 +1752,9 @@ html, body {
 .left-sidebar .brand-logo .app-logo,
 .left-sidebar .brand-logo .dark-logo,
 .left-sidebar .brand-logo .light-logo {
-    height: 50px !important;
-    max-height: 50px !important;
-    max-width: 190px !important;
+    height: 38px !important;
+    max-height: 38px !important;
+    max-width: 165px !important;
     width: auto !important;
     object-fit: contain !important;
 }
@@ -1790,9 +1790,9 @@ html, body {
     [data-layout="vertical"] body[data-sidebartype="mini-sidebar"] .left-sidebar:hover .brand-logo .app-logo,
     [data-layout="vertical"] body[data-sidebartype="mini-sidebar"] .left-sidebar:hover .brand-logo .dark-logo,
     [data-layout="vertical"] body[data-sidebartype="mini-sidebar"] .left-sidebar:hover .brand-logo .light-logo {
-        height: 50px !important;
-        max-height: 50px !important;
-        max-width: 190px !important;
+        height: 38px !important;
+        max-height: 38px !important;
+        max-width: 165px !important;
         width: auto !important;
         margin: 0 !important;
     }
@@ -1823,9 +1823,9 @@ html, body {
     .left-sidebar .brand-logo .app-logo,
     .left-sidebar .brand-logo .dark-logo,
     .left-sidebar .brand-logo .light-logo {
-        height: 50px !important;
-        max-height: 50px !important;
-        max-width: 200px !important;
+        height: 38px !important;
+        max-height: 38px !important;
+        max-width: 165px !important;
         /* NO display aquí: lo controlan las reglas de tema dark/light */
     }
 
@@ -2000,15 +2000,15 @@ div:where(.swal2-container) div:where(.swal2-html-container) {
 
 /* --- LOGO LOGIN --- */
 .login-logo {
-    height: 56px !important;
-    max-height: 65px !important;
+    height: 44px !important;
+    max-height: 50px !important;
     width: auto !important;
 }
 
 @media (max-width: 767.98px) {
     .login-logo {
-        height: 48px !important;
-        max-height: 60px !important;
+        height: 38px !important;
+        max-height: 44px !important;
     }
 }
 
