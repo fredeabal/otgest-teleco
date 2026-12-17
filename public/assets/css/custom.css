@@ -1759,6 +1759,25 @@ html, body {
     object-fit: contain !important;
 }
 
+/* Logo móvil en topbar (evita que el SVG salga a tamaño intrínseco gigante) */
+.topbar .logo-img .dark-logo,
+.topbar .logo-img .light-logo {
+    height: 30px !important;
+    max-height: 30px !important;
+    max-width: 135px !important;
+    width: auto !important;
+    object-fit: contain !important;
+}
+
+@media (max-width: 400px) {
+    .topbar .logo-img .dark-logo,
+    .topbar .logo-img .light-logo {
+        height: 26px !important;
+        max-height: 26px !important;
+        max-width: 115px !important;
+    }
+}
+
 /* --- ESCRITORIO (>= 1200px): Comportamiento de Mini Sidebar --- */
 @media (min-width: 1200px) {
     /* Ocultar logotipo completamente cuando el sidebar está colapsado en desktop */
