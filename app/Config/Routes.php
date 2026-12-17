@@ -23,7 +23,6 @@ $routes->group('', ['filter' => 'session'], static function ($routes) {
     $routes->get('orders/billing', 'OrderController::billing');
     $routes->get('orders/billing/pdf', 'OrderController::billingPdf');
     $routes->post('orders/billing/email', 'OrderController::billingEmail');
-    $routes->get('orders/show/(:num)', 'OrderController::show/$1');
     $routes->get('orders/edit/(:num)', 'OrderController::edit/$1');
     $routes->post('orders/update/(:num)', 'OrderController::update/$1');
     $routes->post('orders/delete/(:num)', 'OrderController::delete/$1');
@@ -41,6 +40,18 @@ $routes->group('', ['filter' => 'session'], static function ($routes) {
     // Gestión de Imágenes adjuntas
     $routes->post('images/store', 'ImageController::store');
     $routes->post('images/delete/(:num)', 'ImageController::delete/$1');
+
+    // Partes de Seguridad para Trabajos en Postes (integrados en cada OT)
+    $routes->get('pole-reports/create', 'PoleReportController::create');
+    $routes->post('pole-reports/store', 'PoleReportController::store');
+    $routes->get('pole-reports/edit/(:num)', 'PoleReportController::edit/$1');
+    $routes->post('pole-reports/update/(:num)', 'PoleReportController::update/$1');
+    $routes->post('pole-reports/delete/(:num)', 'PoleReportController::delete/$1');
+    $routes->get('pole-reports/pdf/(:num)', 'PoleReportController::pdf/$1');
+    $routes->post('pole-reports/email/(:num)', 'PoleReportController::sendEmail/$1');
+    $routes->get('pole-reports/map-tile/(:segment)/(:num)/(:num)/(:num)', 'PoleReportController::mapTile/$1/$2/$3/$4');
+    $routes->get('pole-reports/geocode', 'PoleReportController::geocode');
+    $routes->get('orders/(:num)/pole-reports/pdf', 'PoleReportController::orderPdf/$1');
 
     // Gestión de Tareas (To-Do)
     $routes->get('todos', 'TodoController::index');

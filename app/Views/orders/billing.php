@@ -102,7 +102,7 @@
                 <tbody>
                     <?php if (!empty($orders)): ?>
                         <?php foreach ($orders as $ord): ?>
-                            <tr onclick="window.location='<?= site_url('orders/show/' . $ord['ot_id']) ?>'" class="cursor-pointer">
+                            <tr onclick="window.location='<?= site_url('orders/edit/' . $ord['ot_id']) ?>'" class="cursor-pointer">
                                 <td class="text-muted"><?= date('d/m/Y', strtotime($ord['ot_fecha'])) ?></td>
                                 <td>
                                     <strong class="fw-semibold text-primary"><?= esc($ord['ot_numero']) ?></strong>
@@ -146,7 +146,7 @@
                 </div>
             <?php else: ?>
                 <?php foreach ($orders as $ord): ?>
-                <article class="card border shadow-sm mb-3 mobile-card-item order-mobile-card cursor-pointer" onclick="window.location='<?= site_url('orders/show/' . $ord['ot_id']) ?>'">
+                <article class="card border shadow-sm mb-3 mobile-card-item order-mobile-card cursor-pointer" onclick="window.location='<?= site_url('orders/edit/' . $ord['ot_id']) ?>'">
                     <div class="card-body p-3">
                         <div class="d-flex align-items-start justify-content-between gap-2">
                             <div class="min-w-0 flex-grow-1">

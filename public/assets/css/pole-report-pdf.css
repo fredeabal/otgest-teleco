@@ -1,0 +1,312 @@
+/* =====================================================================
+   ESTILOS DE IMPRESIÓN PDF - PARTE DE SEGURIDAD PARA TRABAJOS EN POSTES
+   ===================================================================== */
+@page {
+    margin: 6mm 8mm 7mm 8mm;
+}
+
+body {
+    font-family: DejaVu Sans, Helvetica, Arial, sans-serif;
+    font-size: 6.35pt;
+    line-height: 1.15;
+    color: #1e293b;
+    margin: 0;
+    padding: 0;
+}
+
+.page-break {
+    page-break-before: always;
+}
+
+.report-header {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 4px;
+    border: 1.5px solid #0f172a;
+}
+
+.report-header td {
+    padding: 3px 6px;
+    vertical-align: middle;
+}
+
+.header-brand {
+    width: 24%;
+    border-right: 1px solid #cbd5e1;
+    background-color: #f8fafc;
+}
+
+.brand-company {
+    font-size: 10.5pt;
+    font-weight: bold;
+    color: #0f172a;
+    margin: 0;
+}
+
+.brand-operator {
+    font-size: 7.5pt;
+    color: #475569;
+    margin-top: 2px;
+}
+
+.operator-logo {
+    max-height: 22px;
+    max-width: 90px;
+    margin-bottom: 3px;
+}
+
+.header-title {
+    text-align: center;
+}
+
+.header-title h1 {
+    font-size: 10.2pt;
+    font-weight: bold;
+    color: #0f172a;
+    margin: 0;
+    letter-spacing: 0.2px;
+}
+
+.header-subtitle {
+    font-size: 6.6pt;
+    color: #475569;
+    margin-top: 1px;
+}
+
+.header-meta {
+    width: 21%;
+    border-left: 1px solid #cbd5e1;
+    background-color: #f8fafc;
+    font-size: 6.4pt;
+    text-align: right;
+}
+
+.section-bar {
+    background-color: #1e293b;
+    color: #ffffff;
+    font-weight: bold;
+    font-size: 6.7pt;
+    padding: 2px 5px;
+    margin-top: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.2px;
+}
+
+.section-bar-note {
+    font-weight: normal;
+    text-transform: none;
+    font-size: 6.1pt;
+    color: #cbd5e1;
+}
+
+.grid-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 2px;
+}
+
+.grid-table td,
+.grid-table th {
+    border: 1px solid #94a3b8;
+    padding: 1.8px 4px;
+    vertical-align: top;
+}
+
+.grid-table th {
+    background-color: #f1f5f9;
+    font-weight: bold;
+    font-size: 6.2pt;
+    color: #0f172a;
+    text-align: left;
+}
+
+.lbl {
+    font-weight: bold;
+    color: #334155;
+    font-size: 6.1pt;
+    text-transform: uppercase;
+}
+
+.val {
+    color: #0f172a;
+    font-weight: normal;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.text-right {
+    text-align: right;
+}
+
+.w-5 { width: 5%; }
+.w-8 { width: 8%; }
+.w-10 { width: 10%; }
+.w-12 { width: 12%; }
+.w-15 { width: 15%; }
+.w-18 { width: 18%; }
+.w-20 { width: 20%; }
+.w-25 { width: 25%; }
+.w-30 { width: 30%; }
+.w-33 { width: 33.33%; }
+.w-35 { width: 35%; }
+.w-40 { width: 40%; }
+.w-50 { width: 50%; }
+.w-60 { width: 60%; }
+.w-70 { width: 70%; }
+.w-75 { width: 75%; }
+
+.chk {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    line-height: 8px;
+    text-align: center;
+    border: 1px solid #0f172a;
+    font-size: 6pt;
+    font-weight: bold;
+    margin-right: 2px;
+    vertical-align: middle;
+}
+
+.chk-on {
+    background-color: #0f172a;
+    color: #ffffff;
+}
+
+.status-pill-ok {
+    color: #166534;
+    font-weight: bold;
+}
+
+.status-pill-bad {
+    color: #991b1b;
+    font-weight: bold;
+}
+
+.alert-banner {
+    border: 1.5px solid #dc2626;
+    background-color: #fef2f2;
+    color: #991b1b;
+    padding: 4px 6px;
+    margin-top: 4px;
+    margin-bottom: 4px;
+    font-size: 7.3pt;
+    font-weight: bold;
+}
+
+.warning-box {
+    border: 1px solid #d97706;
+    background-color: #fffbeb;
+    color: #92400e;
+    padding: 4px 6px;
+    font-size: 7pt;
+}
+
+.note-small {
+    font-size: 6.8pt;
+    color: #475569;
+    margin: 2px 0;
+}
+
+.checklist-list {
+    margin: 0;
+    padding: 0 0 0 13px;
+}
+
+.checklist-list li {
+    margin-bottom: 1px;
+}
+
+.sign-box {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 3px;
+}
+
+.sign-box td {
+    border: 1px solid #0f172a;
+    padding: 3px 6px;
+    vertical-align: middle;
+}
+
+.signature-img {
+    max-height: 34px;
+    max-width: 155px;
+}
+
+.signature-space {
+    height: 30px;
+}
+
+.signature-name {
+    font-family: DejaVu Serif, Georgia, serif;
+    font-style: italic;
+    font-size: 11pt;
+    color: #0f172a;
+    padding: 8px 4px 4px 4px;
+}
+
+.instructions-card {
+    border: 1px solid #94a3b8;
+    padding: 7px 9px;
+    margin-top: 6px;
+    background-color: #ffffff;
+}
+
+.instructions-card h3 {
+    margin: 0 0 4px 0;
+    font-size: 8.6pt;
+    color: #0f172a;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 2px;
+    text-transform: uppercase;
+}
+
+.instructions-card p,
+.instructions-card li {
+    font-size: 7.5pt;
+    margin: 2px 0;
+}
+
+.instructions-card ol,
+.instructions-card ul {
+    margin: 3px 0 3px 16px;
+    padding: 0;
+}
+
+.map-wrapper {
+    border: 1.5px solid #0f172a;
+    padding: 5px;
+    margin-top: 6px;
+    text-align: center;
+    background-color: #f8fafc;
+}
+
+.map-image {
+    width: 100%;
+    max-height: 430px;
+}
+
+.map-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+}
+
+.dot-cto { background-color: #5d87ff; }
+.dot-pole { background-color: #13deb9; }
+.dot-defect { background-color: #fa896b; }
+.dot-client { background-color: #ffae1f; }
+
+.doc-footer {
+    margin-top: 5px;
+    font-size: 6.7pt;
+    color: #64748b;
+    border-top: 1px solid #cbd5e1;
+    padding-top: 3px;
+}

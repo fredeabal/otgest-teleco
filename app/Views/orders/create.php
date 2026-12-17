@@ -11,6 +11,7 @@
     <div class="card-body">
                 <form action="<?= site_url('orders/store') ?>" method="post" autocomplete="off" id="orderForm">
                     <?= csrf_field() ?>
+                    <input type="hidden" name="after_save" id="after_save" value="">
                     <div class="row">
                         <div class="col-md-4 mb-3">
                             <label for="ot_operadora" class="form-label">Operadora</label>
@@ -103,12 +104,18 @@
                         </div>
                     </div>
 
-                    <div class="d-flex justify-content-center mt-4 gap-2 border-top pt-4">
-                        <a href="<?= site_url('orders') ?>" class="btn btn-sm btn-dark px-3">
-                            <i class="ti ti-x me-1"></i>Cancelar
+                    <div class="d-flex justify-content-center flex-wrap mt-4 gap-2 border-top pt-4">
+                        <a href="<?= site_url('orders') ?>" class="btn btn-sm btn-dark px-3 d-inline-flex align-items-center gap-1">
+                            <i class="ti ti-x"></i>
+                            <span>Cancelar</span>
                         </a>
-                        <button type="submit" class="btn btn-sm btn-primary px-3">
-                            <i class="ti ti-device-floppy me-1"></i>Guardar
+                        <button type="submit" class="btn btn-sm btn-outline-primary px-3 d-inline-flex align-items-center gap-1" data-after-save="pole_report">
+                            <i class="ti ti-shield-check"></i>
+                            <span>Guardar y parte de postes</span>
+                        </button>
+                        <button type="submit" class="btn btn-sm btn-primary px-3 d-inline-flex align-items-center gap-1" data-after-save="">
+                            <i class="ti ti-device-floppy"></i>
+                            <span>Guardar</span>
                         </button>
                     </div>
                 </form>
@@ -182,7 +189,16 @@ document.addEventListener('DOMContentLoaded', function() {
     // Copiar comentarios al portapapeles antes de enviar el formulario
     // ---------------------------------------------------------------------
     const orderForm = document.getElementById('orderForm');
+    const afterSaveInput = document.getElementById('after_save');
     if (orderForm) {
+        orderForm.querySelectorAll('[data-after-save]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                if (afterSaveInput) {
+                    afterSaveInput.value = btn.getAttribute('data-after-save') || '';
+                }
+            });
+        });
+
         orderForm.addEventListener('submit', function(e) {
             const textarea = document.getElementById('ot_txt');
             if (textarea && textarea.value.trim() !== '') {
@@ -210,7 +226,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // ---------------------------------------------------------------------
     const inputNumero = document.getElementById('ot_numero');
     const feedback = document.getElementById('ot_numero_feedback');
-    const submitBtn = document.querySelector('button[type="submit"]');
+    const submitBtns = orderForm ? orderForm.querySelectorAll('button[type="submit"]') : [];
     let timeout = null;
     let currentCsrf = '<?= csrf_hash() ?>'; // Token inicial CSRF
 
@@ -223,7 +239,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (numero.length < 3) {
                 inputNumero.style.borderColor = '';
                 if (feedback) feedback.classList.add('d-none');
-                if (submitBtn) submitBtn.disabled = false;
+                submitBtns.forEach(function(b) { b.disabled = false; });
                 return;
             }
 
@@ -252,18 +268,18 @@ document.addEventListener('DOMContentLoaded', function() {
                         inputNumero.style.borderColor = 'var(--bs-primary)';
                         if (feedback) {
                             if (data.order_id) {
-                                feedback.innerHTML = `<a href="<?= site_url('orders/show/') ?>${data.order_id}" class="text-primary text-decoration-none">${data.message}</a>`;
+                                feedback.innerHTML = `<a href="<?= site_url('orders/edit/') ?>${data.order_id}" class="text-primary text-decoration-none">${data.message}</a>`;
                             } else {
                                 feedback.innerHTML = `<span class="text-danger">${data.message}</span>`;
                             }
                             feedback.classList.remove('d-none');
                         }
-                        if (submitBtn) submitBtn.disabled = true;
+                        submitBtns.forEach(function(b) { b.disabled = true; });
                     } else {
                         // Número de orden válido: limpiar estado de error y desbloquear submit
                         inputNumero.style.borderColor = '';
                         if (feedback) feedback.classList.add('d-none');
-                        if (submitBtn) submitBtn.disabled = false;
+                        submitBtns.forEach(function(b) { b.disabled = false; });
                     }
                 })
                 .catch(error => console.error('Error:', error));

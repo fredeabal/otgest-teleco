@@ -26,6 +26,8 @@ class UsersController extends BaseController
             $this->usersModel
                 ->groupStart()
                 ->like('users.username', $search)
+                ->orLike('users.name', $search)
+                ->orLike('users.dni', $search)
                 ->orLike('users.id', $search)
                 ->groupEnd()
                 ->orGroupStart()
@@ -51,6 +53,9 @@ class UsersController extends BaseController
             $usersWithInfo[] = (object)[
                 'id'            => $user->id,
                 'username'      => $user->username,
+                'name'          => $user->name ?? '',
+                'dni'           => $user->dni ?? '',
+                'profile_pic'   => $user->profile_pic ?? null,
                 'email'         => $email,
                 'active'        => !$user->isBanned(),
                 'group'         => $groupKey,
@@ -103,6 +108,8 @@ class UsersController extends BaseController
                     'not_in_list' => 'Este nombre de usuario no está permitido.'
                 ]
             ],
+            'name'         => ['label' => 'nombre completo', 'rules' => 'permit_empty|max_length[100]'],
+            'dni'          => $manager->dniRule(),
             'phone'        => $manager->phoneRule(),
             'password'     => ['label' => 'contraseña', 'rules' => 'required|min_length[8]'],
             'pass_confirm' => ['label' => 'confirmar contraseña', 'rules' => 'required|matches[password]'],
@@ -115,6 +122,8 @@ class UsersController extends BaseController
 
         $user = new User([
             'username' => $this->request->getPost('username'),
+            'name'     => trim((string) $this->request->getPost('name')) ?: null,
+            'dni'      => $manager->normalizeDni($this->request->getPost('dni')),
             'email'    => $this->request->getPost('email'),
             'phone'    => $this->request->getPost('phone'),
             'password' => $this->request->getPost('password'),
@@ -198,6 +207,8 @@ class UsersController extends BaseController
                     'not_in_list' => 'Este nombre de usuario no está permitido.'
                 ]
             ],
+            'name'  => ['label' => 'nombre completo', 'rules' => 'permit_empty|max_length[100]'],
+            'dni'   => $manager->dniRule(),
             'email' => $manager->emailRule((int) $id),
             'phone' => $manager->phoneRule(),
             'group' => ['label' => 'rol/grupo', 'rules' => 'required|in_list[' . implode(',', $allowedGroups) . ']']
@@ -219,6 +230,8 @@ class UsersController extends BaseController
 
         $user->fill([
             'username' => $this->request->getPost('username'),
+            'name'     => trim((string) $this->request->getPost('name')) ?: null,
+            'dni'      => $manager->normalizeDni($this->request->getPost('dni')),
             'email'    => $this->request->getPost('email'),
             'phone'    => $this->request->getPost('phone'),
         ]);
@@ -290,6 +303,9 @@ class UsersController extends BaseController
                 
                 // Borrado en cascada: Eliminar OTs y evidencias (BD + disco) asociadas al usuario
                 (new \App\Libraries\OrderLifecycle())->deleteAllForUser((int) $user->id);
+
+                // Borrado en cascada: Eliminar Partes de Postes (BD + firmas/mapas en disco)
+                (new \App\Libraries\PoleReportLifecycle())->deleteAllForUser((int) $user->id);
 
                 // Borrado en cascada: Eliminar Plantillas asociadas al usuario
                 $templateModel = model('TemplateModel');

@@ -83,6 +83,29 @@ class UserAccountManager
         ];
     }
 
+    public function dniRule(): array
+    {
+        return [
+            'label'  => 'DNI / NIF',
+            'rules'  => 'permit_empty|max_length[20]|regex_match[/^[A-Za-z0-9\- ]{5,20}$/]',
+            'errors' => [
+                'max_length'  => 'El DNI / NIF no puede superar los 20 caracteres.',
+                'regex_match' => 'El DNI / NIF solo puede contener letras, números y guiones (entre 5 y 20 caracteres).',
+            ],
+        ];
+    }
+
+    public function normalizeDni(?string $dni): ?string
+    {
+        if ($dni === null) {
+            return null;
+        }
+
+        $clean = strtoupper(preg_replace('/\s+/', '', trim($dni)));
+
+        return $clean !== '' ? $clean : null;
+    }
+
     public function avatarValidationRules(): array
     {
         return [

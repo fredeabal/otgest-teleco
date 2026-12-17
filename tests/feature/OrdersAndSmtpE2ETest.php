@@ -98,12 +98,12 @@ final class OrdersAndSmtpE2ETest extends CIUnitTestCase
         $orderId = (int) $order['ot_id'];
 
         // 3. Ver detalle de la orden propia
-        $showRes = $this->actingAs($tech1)->get("orders/show/{$orderId}");
+        $showRes = $this->actingAs($tech1)->get("orders/edit/{$orderId}");
         $showRes->assertStatus(200);
         $showRes->assertSee('99887766');
 
         // 4. Aislamiento IDOR: tech2 no puede ver ni borrar la orden de tech1
-        $this->actingAs($tech2)->get("orders/show/{$orderId}")
+        $this->actingAs($tech2)->get("orders/edit/{$orderId}")
             ->assertRedirectTo(site_url('orders'));
         $this->actingAs($tech2)->post("orders/delete/{$orderId}", [csrf_token() => csrf_hash()])
             ->assertRedirectTo(site_url('orders'));
@@ -153,7 +153,7 @@ final class OrdersAndSmtpE2ETest extends CIUnitTestCase
             'ot_txt'       => 'Avería revisada por técnico',
         ]);
 
-        $adminOrderRes = $this->actingAs($admin)->get("orders/show/{$orderId}");
+        $adminOrderRes = $this->actingAs($admin)->get("orders/edit/{$orderId}");
         $adminOrderRes->assertStatus(200);
         $adminOrderRes->assertSee('55443322');
 
@@ -209,7 +209,7 @@ final class OrdersAndSmtpE2ETest extends CIUnitTestCase
             'ot_fecha'     => '17/12/2026',
             'ot_txt'       => 'Texto editado por tech1',
             'ot_usr'       => $tech2->id,
-        ])->assertRedirectTo(site_url("orders/show/{$orderId}"));
+        ])->assertRedirectTo(site_url("orders/edit/{$orderId}"));
 
         $this->assertSame((int) $tech1->id, (int) $orderModel->find($orderId)['ot_usr']);
 
@@ -229,7 +229,7 @@ final class OrdersAndSmtpE2ETest extends CIUnitTestCase
             'ot_fecha'     => '17/12/2026',
             'ot_txt'       => 'Reasignada por admin',
             'ot_usr'       => $tech2->id,
-        ])->assertRedirectTo(site_url("orders/show/{$orderId}"));
+        ])->assertRedirectTo(site_url("orders/edit/{$orderId}"));
 
         $this->assertSame((int) $tech2->id, (int) $orderModel->find($orderId)['ot_usr']);
     }

@@ -3,7 +3,7 @@
 namespace App\Controllers;
 
 use CodeIgniter\Files\File;
-use CodeIgniter\Shield\Models\UserModel;
+use App\Models\UserModel;
 
 class ProfileController extends BaseController
 {
@@ -52,6 +52,7 @@ class ProfileController extends BaseController
                 ],
             ],
             'name'  => 'permit_empty|max_length[100]',
+            'dni'   => $manager->dniRule(),
             'email' => $manager->emailRule((int) $user->id),
             'phone' => $manager->phoneRule(),
             'theme' => [
@@ -80,6 +81,7 @@ class ProfileController extends BaseController
         $fillData = [
             'username' => $this->request->getPost('username'),
             'name'     => $this->request->getPost('name'),
+            'dni'      => $manager->normalizeDni($this->request->getPost('dni')),
             'email'    => $this->request->getPost('email'),
             'phone'    => $this->request->getPost('phone'),
             'theme'    => $theme,
@@ -107,16 +109,10 @@ class ProfileController extends BaseController
             }
         }
 
-        // Guardar usuario
-        $usersModel = new UserModel();
+        // Guardar usuario usando el proveedor oficial (App\Models\UserModel)
+        $usersModel = auth()->getProvider();
         try {
             $usersModel->save($user);
-
-            // Guardar el tema explícitamente directo en BD (evita restricciones de Shield)
-            $db = \Config\Database::connect();
-            $db->table('users')->where('id', $user->id)->update([
-                'theme' => $theme
-            ]);
         } catch (\Exception $e) {
             log_message('error', '[ProfileUpdate] ' . $e->getMessage() . ' en ' . $e->getFile() . ':' . $e->getLine());
             return redirect()->back()->withInput()->with('error', 'Error al guardar: ' . $e->getMessage());

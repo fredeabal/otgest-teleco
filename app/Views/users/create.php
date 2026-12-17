@@ -18,6 +18,14 @@
                     <input type="text" class="form-control" id="username" name="username" value="<?= old('username') ?>">
                 </div>
                 <div class="col-md-6">
+                    <label for="name" class="form-label fw-semibold">Nombre completo</label>
+                    <input type="text" class="form-control" id="name" name="name" value="<?= old('name') ?>" placeholder="Ej: Juan Carlos Blanco Correa">
+                </div>
+                <div class="col-md-6">
+                    <label for="dni" class="form-label fw-semibold">DNI / NIF</label>
+                    <input type="text" class="form-control text-uppercase" id="dni" name="dni" value="<?= old('dni') ?>" placeholder="Ej: 12345678A" autocomplete="off" spellcheck="false">
+                </div>
+                <div class="col-md-6">
                     <label for="email" class="form-label fw-semibold">Correo electrónico</label>
                     <input type="email" class="form-control" id="email" name="email" value="<?= old('email') ?>">
                 </div>

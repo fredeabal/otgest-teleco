@@ -47,7 +47,22 @@
 
                 <div class="col-md-6">
                     <label for="phone" class="form-label fw-semibold">Número de teléfono</label>
-                    <input type="text" class="form-control" id="phone" name="phone" value="<?= old('phone', esc($user->phone ?? '')) ?>" placeholder="Ej: 600123456">
+                    <input type="text" class="form-control" id="phone" name="phone" value="<?= old('phone', esc($user->phone ?? '')) ?>" placeholder="Ej: +34 600123456">
+                </div>
+
+                <div class="col-md-6">
+                    <label for="dni" class="form-label fw-semibold">DNI / NIF</label>
+                    <input type="text" class="form-control text-uppercase" id="dni" name="dni" value="<?= old('dni', esc($user->dni ?? '')) ?>" placeholder="Ej: 12345678A" autocomplete="off" spellcheck="false">
+                    <div class="form-text opacity-75">Se usará automáticamente al rellenar partes de seguridad en postes.</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="theme" class="form-label fw-semibold">Tema (Apariencia)</label>
+                    <select class="form-select" id="theme" name="theme">
+                        <option value="system" <?= old('theme', esc($user->theme ?? 'system')) === 'system' ? 'selected' : '' ?>>Automático (Sistema)</option>
+                        <option value="dark" <?= old('theme', esc($user->theme ?? 'system')) === 'dark' ? 'selected' : '' ?>>Tema Oscuro</option>
+                        <option value="light" <?= old('theme', esc($user->theme ?? 'system')) === 'light' ? 'selected' : '' ?>>Tema Claro</option>
+                    </select>
                 </div>
 
                 <div class="col-md-6">
@@ -68,15 +83,6 @@
                             <i class="ti ti-eye fs-5"></i>
                         </button>
                     </div>
-                </div>
-
-                <div class="col-12">
-                    <label for="theme" class="form-label fw-semibold">Tema (Apariencia)</label>
-                    <select class="form-select" id="theme" name="theme">
-                        <option value="system" <?= old('theme', esc($user->theme ?? 'system')) === 'system' ? 'selected' : '' ?>>Automático (Sistema)</option>
-                        <option value="dark" <?= old('theme', esc($user->theme ?? 'system')) === 'dark' ? 'selected' : '' ?>>Tema Oscuro</option>
-                        <option value="light" <?= old('theme', esc($user->theme ?? 'system')) === 'light' ? 'selected' : '' ?>>Tema Claro</option>
-                    </select>
                 </div>
             </div>
 

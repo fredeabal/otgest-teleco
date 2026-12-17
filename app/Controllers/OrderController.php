@@ -194,7 +194,13 @@ class OrderController extends BaseController
             'ot_precio'    => !empty($precio) ? floatval($precio) : 0.00,
         ];
 
-        if ($this->orderModel->insert($data)) {
+        $newOrderId = $this->orderModel->insert($data);
+        if ($newOrderId) {
+            if ($this->request->getPost('after_save') === 'pole_report') {
+                return redirect()->to('pole-reports/create?order_id=' . $newOrderId)
+                    ->with('message', 'Orden creada. Ahora puedes cumplimentar el parte de seguridad en postes.');
+            }
+
             return redirect()->to('orders')->with('message', 'Orden creada exitosamente');
         }
 
@@ -202,40 +208,7 @@ class OrderController extends BaseController
     }
 
     // ---------------------------------------------------------------------
-    // Ver detalles de una orden
-    // ---------------------------------------------------------------------
-    public function show($id = null)
-    {
-        $user   = auth()->user();
-        $lookup = $this->orderLifecycle->findAuthorizedOrder($id !== null ? (int) $id : null, $user);
-
-        if ($lookup['status'] === 'not_found') {
-            return redirect()->to('orders')->with('error', 'Registro no encontrado');
-        }
-
-        if ($lookup['status'] === 'forbidden') {
-            return redirect()->to('orders')->with('error', 'No tienes permisos para ver esta orden');
-        }
-
-        $order = $lookup['order'];
-        $data['order']  = $order;
-        $data['images'] = $this->orderLifecycle->getEvidences((int) $id);
-
-        $userProvider = auth()->getProvider();
-        $owner = $userProvider->findById($order['ot_usr']);
-        $data['tecnico_nombre'] = $owner ? $owner->username : 'Usuario ID: ' . $order['ot_usr'];
-
-        $adjacent = $this->orderLifecycle->getAdjacentOrders((int) $id, $user);
-        $data['prevOrder'] = $adjacent['prev'];
-        $data['nextOrder'] = $adjacent['next'];
-
-        echo view('template/header', ['title' => 'Ver Orden']);
-        echo view('orders/show', $data);
-        echo view('template/footer');
-    }
-
-    // ---------------------------------------------------------------------
-    // Editar orden
+    // Editar / gestionar orden de trabajo (ficha unificada)
     // ---------------------------------------------------------------------
     public function edit($id = null)
     {
@@ -250,8 +223,15 @@ class OrderController extends BaseController
             return redirect()->to('orders')->with('error', 'No tienes permisos');
         }
 
+        $order      = $lookup['order'];
         $canViewAll = $this->orderLifecycle->canViewAll($user);
-        $data['order'] = $lookup['order'];
+        $adjacent   = $this->orderLifecycle->getAdjacentOrders((int) $id, $user);
+
+        $data['order']                 = $order;
+        $data['images']                = $this->orderLifecycle->getEvidences((int) $id);
+        $data['poleReports']           = (new \App\Libraries\PoleReportLifecycle())->findByOrder((int) $id, $user);
+        $data['prevOrder']             = $adjacent['prev'];
+        $data['nextOrder']             = $adjacent['next'];
         $data['canReassignTechnician'] = $canViewAll;
 
         if ($canViewAll) {
@@ -265,7 +245,7 @@ class OrderController extends BaseController
                 ->findAll();
 
             // Garantizar que el técnico actualmente asignado aparezca en el selector aunque esté suspendido
-            $assignedId = (int) $lookup['order']['ot_usr'];
+            $assignedId = (int) $order['ot_usr'];
             $hasAssigned = false;
             foreach ($users as $u) {
                 if ((int) $u->id === $assignedId) {
@@ -285,7 +265,7 @@ class OrderController extends BaseController
             $data['users'] = [];
         }
 
-        echo view('template/header', ['title' => 'Editar Orden']);
+        echo view('template/header', ['title' => 'OT ' . $order['ot_numero']]);
         echo view('orders/edit', $data);
         echo view('template/footer');
     }
@@ -367,7 +347,7 @@ class OrderController extends BaseController
         }
 
         if ($this->orderModel->update($id, $data)) {
-            return redirect()->to('orders/show/'.$id)->with('message', 'Orden actualizada correctamente');
+            return redirect()->to('orders/edit/' . $id)->with('message', 'Orden actualizada correctamente');
         }
 
         return redirect()->back()->withInput()->with('error', 'Error al actualizar');

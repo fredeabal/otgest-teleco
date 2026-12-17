@@ -174,6 +174,9 @@ class OrderLifecycle
 
         $this->unlinkFilesBestEffort($filenames);
 
+        // Limpiar partes de postes asociados a la orden y sus firmas/mapas en disco
+        (new PoleReportLifecycle(null, null, $this->db))->deleteForOrder((int) $orderId);
+
         return ['status' => 'ok', 'deleted_images' => count($filenames)];
     }
 
@@ -222,6 +225,11 @@ class OrderLifecycle
         }
 
         $this->unlinkFilesBestEffort($filenames);
+
+        $poleLifecycle = new PoleReportLifecycle(null, null, $this->db);
+        foreach ($orderIds as $oid) {
+            $poleLifecycle->deleteForOrder($oid);
+        }
 
         return [
             'orders' => count($orderIds),

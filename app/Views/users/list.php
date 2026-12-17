@@ -12,7 +12,7 @@
     <div class="card-body">
         <div class="input-group flex-nowrap mb-3">
             <span class="input-group-text"><i class="ti ti-search"></i></span>
-            <input type="text" id="search-users" class="form-control table-search-input" data-target="#users-table" data-cards-target="#users-cards" placeholder="Buscar por nombre, correo o rol...">
+            <input type="text" id="search-users" class="form-control table-search-input" data-target="#users-table" data-cards-target="#users-cards" placeholder="Buscar por nombre, DNI, correo o rol...">
         </div>
 
         <!-- Vista Escritorio -->
@@ -21,6 +21,7 @@
                 <thead>
                     <tr>
                         <th>Usuario</th>
+                        <th>DNI / NIF</th>
                         <th>Correo</th>
                         <th class="text-center">Rol</th>
                         <th class="text-center">Estado</th>
@@ -31,7 +32,7 @@
                 <tbody>
                     <?php if (empty($users)): ?>
                         <tr>
-                            <td colspan="6" class="text-center py-4 text-muted">
+                            <td colspan="7" class="text-center py-4 text-muted">
                                 <div class="py-3">
                                     <i class="ti ti-users d-block mb-2 text-muted opacity-75 fs-2-5rem"></i>
                                     <span><?= !empty($search) ? 'No se encontraron usuarios para tu búsqueda.' : 'No hay usuarios registrados en el sistema.' ?></span>
@@ -49,9 +50,15 @@
                             <td>
                                 <div class="d-flex align-items-center gap-2">
                                     <img src="<?= $avatar ?>" alt="Avatar" class="rounded-circle object-fit-cover flex-shrink-0 round-28" width="28" height="28" />
-                                    <strong class="fw-semibold text-body"><?= esc($user->username) ?></strong>
+                                    <div>
+                                        <strong class="fw-semibold text-body d-block lh-sm"><?= esc($user->username) ?></strong>
+                                        <?php if (!empty($user->name)): ?>
+                                            <small class="text-muted"><?= esc($user->name) ?></small>
+                                        <?php endif; ?>
+                                    </div>
                                 </div>
                             </td>
+                            <td class="text-muted"><?= !empty($user->dni) ? esc($user->dni) : '—' ?></td>
                             <td class="text-muted"><?= esc($user->email) ?></td>
                             <td class="text-center">
                                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-2 fw-semibold"><?= esc($user->groupTitle) ?></span>
@@ -124,6 +131,9 @@
                                     <a href="<?= site_url('users/edit/' . $user->id) ?>" class="user-mobile-card-link d-block fw-semibold text-body text-decoration-none lh-sm mb-1 user-mobile-name">
                                         <?= esc($user->username) ?>
                                     </a>
+                                    <?php if (!empty($user->dni)): ?>
+                                        <span class="text-primary small d-block lh-sm mb-1 fw-medium">DNI: <?= esc($user->dni) ?></span>
+                                    <?php endif; ?>
                                     <span class="text-muted small d-block lh-sm user-mobile-email"><?= esc($user->email) ?></span>
                                 </div>
                             </div>

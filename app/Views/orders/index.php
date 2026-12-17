@@ -134,7 +134,7 @@ $hasAdvancedFilters = !empty($operadora) || (isset($estado) && $estado !== '') |
                                 $statusBadge = $statusInfo['badge'];
                                 $statusText  = $statusInfo['label'];
                             ?>
-                            <tr onclick="window.location='<?= site_url('orders/show/' . $order['ot_id']) ?>'" class="cursor-pointer">
+                            <tr onclick="window.location='<?= site_url('orders/edit/' . $order['ot_id']) ?>'" class="cursor-pointer">
                                 <td class="text-muted"><?= esc(date('d/m/Y', strtotime($order['ot_fecha']))) ?></td>
                                 <td>
                                     <div class="d-flex align-items-center gap-2">
@@ -165,13 +165,13 @@ $hasAdvancedFilters = !empty($operadora) || (isset($estado) && $estado !== '') |
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                                             <li>
-                                                <a class="dropdown-item d-flex align-items-center gap-2" href="<?= site_url('orders/show/' . $order['ot_id']) ?>">
-                                                    <i class="ti ti-eye fs-5"></i> Ver detalle
+                                                <a class="dropdown-item d-flex align-items-center gap-2" href="<?= site_url('orders/edit/' . $order['ot_id']) ?>">
+                                                    <i class="ti ti-pencil fs-5"></i> Abrir / Editar
                                                 </a>
                                             </li>
                                             <li>
-                                                <a class="dropdown-item d-flex align-items-center gap-2" href="<?= site_url('orders/edit/' . $order['ot_id']) ?>">
-                                                    <i class="ti ti-pencil fs-5"></i> Editar
+                                                <a class="dropdown-item d-flex align-items-center gap-2" href="<?= site_url('pole-reports/create?order_id=' . $order['ot_id']) ?>">
+                                                    <i class="ti ti-shield-check fs-5"></i> Parte de postes
                                                 </a>
                                             </li>
                                         </ul>
@@ -198,7 +198,7 @@ $hasAdvancedFilters = !empty($operadora) || (isset($estado) && $estado !== '') |
                         $statusBadge = $statusInfo['badge'];
                         $statusText  = $statusInfo['label'];
                     ?>
-                    <article class="card border shadow-sm mb-3 mobile-card-item order-mobile-card cursor-pointer" onclick="window.location='<?= site_url('orders/show/' . $order['ot_id']) ?>'">
+                    <article class="card border shadow-sm mb-3 mobile-card-item order-mobile-card cursor-pointer" onclick="window.location='<?= site_url('orders/edit/' . $order['ot_id']) ?>'">
                         <div class="card-body p-3">
                             <div class="d-flex align-items-start justify-content-between gap-2">
                                 <div class="min-w-0 flex-grow-1">
@@ -222,13 +222,13 @@ $hasAdvancedFilters = !empty($operadora) || (isset($estado) && $estado !== '') |
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                                             <li>
-                                                <a class="dropdown-item d-flex align-items-center gap-2" href="<?= site_url('orders/show/' . $order['ot_id']) ?>">
-                                                    <i class="ti ti-eye fs-5"></i> Ver detalle
+                                                <a class="dropdown-item d-flex align-items-center gap-2" href="<?= site_url('orders/edit/' . $order['ot_id']) ?>">
+                                                    <i class="ti ti-pencil fs-5"></i> Abrir / Editar
                                                 </a>
                                             </li>
                                             <li>
-                                                <a class="dropdown-item d-flex align-items-center gap-2" href="<?= site_url('orders/edit/' . $order['ot_id']) ?>">
-                                                    <i class="ti ti-pencil fs-5"></i> Editar
+                                                <a class="dropdown-item d-flex align-items-center gap-2" href="<?= site_url('pole-reports/create?order_id=' . $order['ot_id']) ?>">
+                                                    <i class="ti ti-shield-check fs-5"></i> Parte de postes
                                                 </a>
                                             </li>
                                         </ul>
