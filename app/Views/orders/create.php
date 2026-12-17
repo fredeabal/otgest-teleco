@@ -109,13 +109,13 @@
                             <i class="ti ti-x"></i>
                             <span>Cancelar</span>
                         </a>
-                        <button type="submit" class="btn btn-sm btn-outline-primary px-3 d-inline-flex align-items-center gap-1" data-after-save="pole_report">
-                            <i class="ti ti-shield-check"></i>
-                            <span>Guardar y parte de postes</span>
-                        </button>
                         <button type="submit" class="btn btn-sm btn-primary px-3 d-inline-flex align-items-center gap-1" data-after-save="">
                             <i class="ti ti-device-floppy"></i>
                             <span>Guardar</span>
+                        </button>
+                        <button type="submit" class="btn btn-sm btn-outline-primary px-3 d-inline-flex align-items-center gap-1" data-after-save="pole_report">
+                            <i class="ti ti-shield-check"></i>
+                            <span>Guardar y parte de postes</span>
                         </button>
                     </div>
                 </form>
