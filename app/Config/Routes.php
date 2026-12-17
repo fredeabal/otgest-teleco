@@ -48,7 +48,6 @@ $routes->group('', ['filter' => 'session'], static function ($routes) {
     $routes->post('pole-reports/update/(:num)', 'PoleReportController::update/$1');
     $routes->post('pole-reports/delete/(:num)', 'PoleReportController::delete/$1');
     $routes->get('pole-reports/pdf/(:num)', 'PoleReportController::pdf/$1');
-    $routes->post('pole-reports/email/(:num)', 'PoleReportController::sendEmail/$1');
     $routes->get('pole-reports/map-tile/(:segment)/(:num)/(:num)/(:num)', 'PoleReportController::mapTile/$1/$2/$3/$4');
     $routes->get('pole-reports/geocode', 'PoleReportController::geocode');
     $routes->get('orders/(:num)/pole-reports/pdf', 'PoleReportController::orderPdf/$1');

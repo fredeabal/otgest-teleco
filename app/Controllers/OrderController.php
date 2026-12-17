@@ -412,14 +412,46 @@ class OrderController extends BaseController
             'logoUrl' => $logoUrl,
         ]);
 
+        // Si la orden tiene partes de postes asociados, adjuntar automáticamente su PDF
+        $attachments = [];
+        $poleLifecycle = new \App\Libraries\PoleReportLifecycle();
+        $poleReports   = $poleLifecycle->findByOrder((int) $order['ot_id'], auth()->user());
+
+        if (!empty($poleReports)) {
+            $prepared = array_map(static fn (array $rep): array => $poleLifecycle->prepareForRender($rep), $poleReports);
+            $safeNum  = preg_replace('/[^A-Za-z0-9\-_]/', '', (string) $order['ot_numero']);
+            $filename = count($prepared) === 1
+                ? "Parte_Poste_{$safeNum}_P" . preg_replace('/[^A-Za-z0-9\-_]/', '', (string) ($poleReports[0]['pr_pole_number'] ?? '1')) . '.pdf'
+                : "Partes_Postes_OT_{$safeNum}.pdf";
+
+            $pdf    = (new \App\Libraries\PoleReportPdfRenderer())->renderBatch($prepared, $filename);
+            $tmpDir = WRITEPATH . 'uploads';
+            if (!is_dir($tmpDir)) {
+                mkdir($tmpDir, 0755, true);
+            }
+            $pdfPath = $tmpDir . DIRECTORY_SEPARATOR . $pdf['filename'];
+            file_put_contents($pdfPath, $pdf['bytes']);
+            $attachments[] = $pdfPath;
+        }
+
         $result = $this->smtpMailer->send(
             $recipient,
             'Detalles de la Orden de Trabajo ' . $order['ot_numero'],
-            $messageBody
+            $messageBody,
+            !empty($attachments) ? ['attachments' => $attachments] : []
         );
 
+        foreach ($attachments as $tmpFile) {
+            if (is_file($tmpFile)) {
+                @unlink($tmpFile);
+            }
+        }
+
         if ($result['ok']) {
-            return redirect()->back()->with('message', "El correo con los detalles de la orden ha sido enviado a {$recipient}.");
+            $msg = !empty($poleReports)
+                ? "Correo enviado a {$recipient} con la orden y el PDF de partes de postes adjunto."
+                : "El correo con los detalles de la orden ha sido enviado a {$recipient}.";
+            return redirect()->back()->with('message', $msg);
         }
 
         log_message('error', 'Fallo al enviar correo de orden: ' . $result['debug']);

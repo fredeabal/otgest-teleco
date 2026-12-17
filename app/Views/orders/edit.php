@@ -263,11 +263,6 @@
                                             </a>
                                         </li>
                                         <li>
-                                            <button type="button" class="dropdown-item d-flex align-items-center gap-2 w-100 border-0 bg-transparent text-start" onclick="enviarPartePosteCorreo(<?= (int) $pr['pr_id'] ?>, '<?= esc($pr['pr_pole_number'], 'js') ?>')">
-                                                <i class="ti ti-mail fs-5" aria-hidden="true"></i> Enviar PDF por correo
-                                            </button>
-                                        </li>
-                                        <li>
                                             <a href="<?= site_url('pole-reports/create?clone_from=' . $pr['pr_id']) ?>" class="dropdown-item d-flex align-items-center gap-2">
                                                 <i class="ti ti-copy fs-5" aria-hidden="true"></i> Añadir siguiente poste
                                             </a>
@@ -327,11 +322,6 @@
                                         <a href="<?= site_url('pole-reports/pdf/' . $pr['pr_id'] . '?inline=1') ?>" target="_blank" class="dropdown-item d-flex align-items-center gap-2">
                                             <i class="ti ti-eye fs-5" aria-hidden="true"></i> Previsualizar PDF
                                         </a>
-                                    </li>
-                                    <li>
-                                        <button type="button" class="dropdown-item d-flex align-items-center gap-2 w-100 border-0 bg-transparent text-start" onclick="enviarPartePosteCorreo(<?= (int) $pr['pr_id'] ?>, '<?= esc($pr['pr_pole_number'], 'js') ?>')">
-                                            <i class="ti ti-mail fs-5" aria-hidden="true"></i> Enviar PDF por correo
-                                        </button>
                                     </li>
                                     <li>
                                         <a href="<?= site_url('pole-reports/create?clone_from=' . $pr['pr_id']) ?>" class="dropdown-item d-flex align-items-center gap-2">
@@ -409,12 +399,6 @@
     <input type="hidden" name="recipient_email" id="recipient_email">
 </form>
 
-<!-- Formulario oculto para envío de parte de postes por correo -->
-<form id="poleReportEmailForm" action="" method="POST" class="d-none">
-    <?= csrf_field() ?>
-    <input type="hidden" name="recipient_email" id="pole_recipient_email">
-</form>
-
 <!-- Modal Subir Imágenes (Dropzone) -->
 <div class="modal fade" id="uploadImagesModal" tabindex="-1" aria-labelledby="uploadImagesModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -487,7 +471,7 @@ function confirmarEliminacion(id) {
 function confirmarEnvioCorreo() {
     Swal.fire({
         title: 'Enviar Orden de Trabajo',
-        text: 'Introduce la dirección de correo a la que deseas enviar los detalles de la orden Nº <?= esc($order['ot_numero'], 'js') ?>:',
+        text: 'Introduce la dirección de correo a la que deseas enviar los detalles de la orden Nº <?= esc($order['ot_numero'], 'js') ?>:<?= !empty($poleReports) ? ' (Se adjuntará automáticamente el PDF con ' . count($poleReports) . (count($poleReports) === 1 ? ' parte' : ' partes') . ' de postes).' : '' ?>',
         input: 'email',
         inputPlaceholder: 'correo@ejemplo.com',
         inputValue: '<?= esc(auth()->user()->getIdentities()[0]->secret ?? '', 'js') ?>',
@@ -506,34 +490,6 @@ function confirmarEnvioCorreo() {
         if (result.isConfirmed && result.value) {
             document.getElementById('recipient_email').value = result.value;
             document.getElementById('emailForm').submit();
-        }
-    });
-}
-
-function enviarPartePosteCorreo(prId, poleNumber) {
-    Swal.fire({
-        title: 'Enviar Parte de Postes en PDF',
-        text: 'Introduce el correo destinatario para enviar el PDF del Poste ' + poleNumber + ':',
-        input: 'email',
-        inputPlaceholder: 'correo@empresa.com',
-        inputValue: '<?= esc(auth()->user()->getIdentities()[0]->secret ?? '', 'js') ?>',
-        showCancelButton: true,
-        confirmButtonText: 'Enviar PDF',
-        cancelButtonText: 'Cancelar',
-        reverseButtons: true,
-        customClass: {
-            confirmButton: 'btn btn-primary ms-2',
-            cancelButton: 'btn btn-dark'
-        },
-        buttonsStyling: false,
-        background: 'var(--bs-card-bg)',
-        color: 'var(--bs-heading-color)'
-    }).then((result) => {
-        if (result.isConfirmed && result.value) {
-            const form = document.getElementById('poleReportEmailForm');
-            form.action = "<?= site_url('pole-reports/email') ?>/" + prId;
-            document.getElementById('pole_recipient_email').value = result.value;
-            form.submit();
         }
     });
 }

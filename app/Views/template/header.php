@@ -81,13 +81,6 @@
             </li>
           </ul>
 
-          <div class="d-block d-lg-none py-3">
-            <a href="<?= base_url() ?>" class="text-nowrap logo-img text-decoration-none d-flex align-items-center">
-              <img src="<?= base_url('assets/images/logos/dark-logo.svg') ?>" class="dark-logo" alt="OtGest" />
-              <img src="<?= base_url('assets/images/logos/light-logo.svg') ?>" class="light-logo" alt="OtGest" />
-            </a>
-          </div>
-
           <div class="d-flex align-items-center justify-content-end ms-auto" id="navbarNav">
             <ul class="navbar-nav flex-row ms-auto align-items-center justify-content-center gap-2">
               <!-- Alternar tema claro / oscuro -->

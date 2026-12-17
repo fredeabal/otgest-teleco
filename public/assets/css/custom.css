@@ -1759,16 +1759,6 @@ html, body {
     object-fit: contain !important;
 }
 
-/* Logo móvil en topbar (mismo tamaño que en el menú lateral aside) */
-.topbar .logo-img .dark-logo,
-.topbar .logo-img .light-logo {
-    height: 38px !important;
-    max-height: 38px !important;
-    max-width: 165px !important;
-    width: auto !important;
-    object-fit: contain !important;
-}
-
 /* --- ESCRITORIO (>= 1200px): Comportamiento de Mini Sidebar --- */
 @media (min-width: 1200px) {
     /* Ocultar logotipo completamente cuando el sidebar está colapsado en desktop */

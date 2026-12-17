@@ -7,7 +7,6 @@ use App\Libraries\OrderLifecycle;
 use App\Libraries\PoleReportCatalog;
 use App\Libraries\PoleReportLifecycle;
 use App\Libraries\PoleReportPdfRenderer;
-use App\Libraries\SmtpMailer;
 use App\Models\OrderModel;
 use App\Models\PoleReportModel;
 
@@ -18,7 +17,6 @@ class PoleReportController extends BaseController
     protected PoleReportLifecycle $lifecycle;
     protected OrderLifecycle $orderLifecycle;
     protected PoleReportPdfRenderer $pdfRenderer;
-    protected SmtpMailer $smtpMailer;
 
     public function __construct()
     {
@@ -27,7 +25,6 @@ class PoleReportController extends BaseController
         $this->lifecycle      = new PoleReportLifecycle($this->reportModel, $this->orderModel);
         $this->orderLifecycle = new OrderLifecycle($this->orderModel);
         $this->pdfRenderer    = new PoleReportPdfRenderer();
-        $this->smtpMailer     = new SmtpMailer();
     }
 
     // ---------------------------------------------------------------------
@@ -342,69 +339,6 @@ class PoleReportController extends BaseController
             ->setHeader('Content-Type', 'application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . $pdf['filename'] . '"')
             ->setBody($pdf['bytes']);
-    }
-
-    // ---------------------------------------------------------------------
-    // Enviar el parte en PDF por correo electrónico
-    // ---------------------------------------------------------------------
-    public function sendEmail($id = null)
-    {
-        $lookup = $this->lifecycle->findAuthorizedReport($id !== null ? (int) $id : null, auth()->user());
-
-        if ($lookup['status'] === 'not_found') {
-            return redirect()->to('orders')->with('error', 'Parte de postes no encontrado.');
-        }
-        if ($lookup['status'] === 'forbidden') {
-            return redirect()->to('orders')->with('error', 'No tienes permisos para enviar este parte.');
-        }
-
-        $emailRules = [
-            'recipient_email' => [
-                'rules'  => 'required|valid_email',
-                'errors' => [
-                    'required'    => 'Debes indicar un correo electrónico destinatario.',
-                    'valid_email' => 'Por favor, introduce una dirección de correo válida.',
-                ],
-            ],
-        ];
-
-        if (!$this->validate($emailRules)) {
-            return redirect()->back()->with('errors', $this->validator->getErrors());
-        }
-
-        $report    = $lookup['report'];
-        $recipient = (string) $this->request->getPost('recipient_email');
-        $prepared  = $this->lifecycle->prepareForRender($report);
-        $pdf       = $this->pdfRenderer->renderSingle($prepared);
-
-        $tmpDir = WRITEPATH . 'uploads';
-        if (!is_dir($tmpDir)) {
-            mkdir($tmpDir, 0755, true);
-        }
-        $filepath = $tmpDir . DIRECTORY_SEPARATOR . $pdf['filename'];
-        file_put_contents($filepath, $pdf['bytes']);
-
-        $subject = 'Parte de Seguridad en Postes';
-        if (!empty($report['pr_actuation_number'])) {
-            $subject .= ' - Actuación ' . $report['pr_actuation_number'];
-        }
-        $subject .= ' (Poste ' . ($report['pr_pole_number'] ?? '1') . ')';
-
-        $body   = view('emails/pole_report', ['report' => $report]);
-        $result = $this->smtpMailer->send($recipient, $subject, $body, [
-            'attachments' => [$filepath],
-        ]);
-
-        if (is_file($filepath)) {
-            @unlink($filepath);
-        }
-
-        if ($result['ok']) {
-            return redirect()->back()->with('message', "Parte enviado en PDF a {$recipient}.");
-        }
-
-        log_message('error', 'Fallo al enviar parte de postes por correo: ' . $result['debug']);
-        return redirect()->back()->with('error', 'No se pudo enviar el correo. Revisa los Ajustes SMTP.');
     }
 
     // ---------------------------------------------------------------------
