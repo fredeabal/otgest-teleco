@@ -115,7 +115,7 @@
                         </button>
                         <button type="submit" class="btn btn-sm btn-outline-primary px-3 d-inline-flex align-items-center gap-1" data-after-save="pole_report">
                             <i class="ti ti-shield-check"></i>
-                            <span>Guardar y parte de postes</span>
+                            <span>Guardar + postes</span>
                         </button>
                     </div>
                 </form>
