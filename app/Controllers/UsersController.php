@@ -75,14 +75,12 @@ class UsersController extends BaseController
 
     public function create()
     {
-        $groups = config('AuthGroups')->groups;
-        if (! auth()->user()->inGroup('superadmin')) {
-            unset($groups['superadmin']);
-        }
+        $manager = new \App\Libraries\UserAccountManager();
+        $groups  = $manager->availableGroupsFor(auth()->user(), config('AuthGroups')->groups);
 
         $data = [
-            'title' => 'Crear Usuario',
-            'groups' => $groups
+            'title'  => 'Crear Usuario',
+            'groups' => $groups,
         ];
 
         echo view('template/header', $data);
@@ -92,19 +90,11 @@ class UsersController extends BaseController
 
     public function store()
     {
-        $allowedGroups = array_keys(config('AuthGroups')->groups);
-        if (! auth()->user()->inGroup('superadmin')) {
-            $allowedGroups = array_filter($allowedGroups, fn($g) => $g !== 'superadmin');
-        }
+        $manager       = new \App\Libraries\UserAccountManager();
+        $allowedGroups = array_keys($manager->availableGroupsFor(auth()->user(), config('AuthGroups')->groups));
 
         $rules = [
-            'email'    => [
-                'label' => 'correo electrónico',
-                'rules' => 'required|valid_email|is_unique[auth_identities.secret]',
-                'errors' => [
-                    'is_unique' => 'El correo electrónico ya está en uso.'
-                ]
-            ],
+            'email'    => $manager->emailRule(),
             'username' => [
                 'label' => 'nombre de usuario',
                 'rules' => 'required|alpha_numeric_space|min_length[3]|is_unique[users.username]|not_in_list[otgest,root,admin,system]',
@@ -113,16 +103,10 @@ class UsersController extends BaseController
                     'not_in_list' => 'Este nombre de usuario no está permitido.'
                 ]
             ],
-            'phone' => [
-                'label' => 'teléfono', 
-                'rules' => 'permit_empty|max_length[20]|regex_match[/^\+[0-9 \-\.]{7,20}$/]',
-                'errors' => [
-                    'regex_match' => 'El teléfono debe incluir el código de país (ej: +34 o +58).'
-                ]
-            ],
+            'phone'        => $manager->phoneRule(),
             'password'     => ['label' => 'contraseña', 'rules' => 'required|min_length[8]'],
             'pass_confirm' => ['label' => 'confirmar contraseña', 'rules' => 'required|matches[password]'],
-            'group'    => ['label' => 'rol/grupo', 'rules' => 'required|in_list[' . implode(',', $allowedGroups) . ']']
+            'group'        => ['label' => 'rol/grupo', 'rules' => 'required|in_list[' . implode(',', $allowedGroups) . ']']
         ];
 
         if (! $this->validate($rules)) {
@@ -175,20 +159,15 @@ class UsersController extends BaseController
             return redirect()->to('users')->with('error', 'Usuario no encontrado.');
         }
 
-
-        if ($user->inGroup('superadmin') && !auth()->user()->inGroup('superadmin')) {
+        $manager = new \App\Libraries\UserAccountManager();
+        if (!$manager->canManageTarget(auth()->user(), $user)) {
             return redirect()->to('users')->with('error', 'Sin permisos para editar a un superadmin.');
-        }
-
-        $groups = config('AuthGroups')->groups;
-        if (! auth()->user()->inGroup('superadmin')) {
-            unset($groups['superadmin']);
         }
 
         $data = [
             'title'  => 'Editar Usuario',
             'user'   => $user,
-            'groups' => $groups
+            'groups' => $manager->availableGroupsFor(auth()->user(), config('AuthGroups')->groups),
         ];
 
         echo view('template/header', $data);
@@ -203,15 +182,12 @@ class UsersController extends BaseController
             return redirect()->to('users')->with('error', 'Usuario no encontrado.');
         }
 
-
-        if ($user->inGroup('superadmin') && !auth()->user()->inGroup('superadmin')) {
+        $manager = new \App\Libraries\UserAccountManager();
+        if (!$manager->canManageTarget(auth()->user(), $user)) {
             return redirect()->to('users')->with('error', 'Sin permisos para editar a un superadmin.');
         }
 
-        $allowedGroups = array_keys(config('AuthGroups')->groups);
-        if (! auth()->user()->inGroup('superadmin')) {
-            $allowedGroups = array_filter($allowedGroups, fn($g) => $g !== 'superadmin');
-        }
+        $allowedGroups = array_keys($manager->availableGroupsFor(auth()->user(), config('AuthGroups')->groups));
 
         $rules = [
             'username' => [
@@ -222,21 +198,9 @@ class UsersController extends BaseController
                     'not_in_list' => 'Este nombre de usuario no está permitido.'
                 ]
             ],
-            'email'    => [
-                'label' => 'correo electrónico',
-                'rules' => 'required|valid_email|is_unique[auth_identities.secret,user_id,' . $id . ']',
-                'errors' => [
-                    'is_unique' => 'El correo electrónico ya está en uso.'
-                ]
-            ],
-            'phone' => [
-                'label' => 'teléfono', 
-                'rules' => 'permit_empty|max_length[20]|regex_match[/^\+[0-9 \-\.]{7,20}$/]',
-                'errors' => [
-                    'regex_match' => 'El teléfono debe incluir el código de país (ej: +34 o +58).'
-                ]
-            ],
-            'group'    => ['label' => 'rol/grupo', 'rules' => 'required|in_list[' . implode(',', $allowedGroups) . ']']
+            'email' => $manager->emailRule((int) $id),
+            'phone' => $manager->phoneRule(),
+            'group' => ['label' => 'rol/grupo', 'rules' => 'required|in_list[' . implode(',', $allowedGroups) . ']']
         ];
 
         if ($this->request->getPost('password')) {
@@ -249,7 +213,7 @@ class UsersController extends BaseController
         }
 
         // Validación para evitar que el usuario se desactive a sí mismo
-        if (!$this->request->getPost('active') && $user->id === auth()->id()) {
+        if (!$this->request->getPost('active') && !$manager->canDeactivateTarget(auth()->user(), $user)) {
             return redirect()->back()->withInput()->with('error', 'No puedes desactivar tu propia cuenta.');
         }
 
@@ -286,14 +250,15 @@ class UsersController extends BaseController
 
         $user = $this->usersModel->findById($id);
         if ($user) {
+            $manager = new \App\Libraries\UserAccountManager();
 
             // No permitir desactivarse a sí mismo
-            if ($user->id === auth()->id() && !$user->isBanned()) {
+            if (!$user->isBanned() && !$manager->canDeactivateTarget(auth()->user(), $user)) {
                 return redirect()->to('users')->with('error', 'No puedes desactivar tu cuenta.');
             }
 
             // No permitir a un admin normal desactivar a un superadmin
-            if ($user->inGroup('superadmin') && !auth()->user()->inGroup('superadmin')) {
+            if (!$manager->canManageTarget(auth()->user(), $user)) {
                 return redirect()->to('users')->with('error', 'Sin permisos para desactivar superadmin.');
             }
 
@@ -315,18 +280,16 @@ class UsersController extends BaseController
     {
         $user = $this->usersModel->findById($id);
         if ($user) {
-            if ($user->inGroup('superadmin') && !auth()->user()->inGroup('superadmin')) {
+            $manager = new \App\Libraries\UserAccountManager();
+            if (!$manager->canManageTarget(auth()->user(), $user)) {
                 return redirect()->to('users')->with('error', 'Sin permisos para eliminar a un superadmin.');
             }
             try {
                 // Eliminar foto de perfil si la tiene (Cumplimiento de Regla 3: Limpieza de Servidor)
-                if (!empty($user->profile_pic) && file_exists(FCPATH . 'uploads/profile/' . $user->profile_pic)) {
-                    unlink(FCPATH . 'uploads/profile/' . $user->profile_pic);
-                }
+                $manager->deleteAvatarFile($user->profile_pic ?? null);
                 
-                // Borrado en cascada: Eliminar OTs asociadas al usuario
-                $orderModel = model('OrderModel');
-                $orderModel->where('ot_usr', $user->id)->delete();
+                // Borrado en cascada: Eliminar OTs y evidencias (BD + disco) asociadas al usuario
+                (new \App\Libraries\OrderLifecycle())->deleteAllForUser((int) $user->id);
 
                 // Borrado en cascada: Eliminar Plantillas asociadas al usuario
                 $templateModel = model('TemplateModel');

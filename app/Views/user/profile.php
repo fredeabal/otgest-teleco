@@ -1,120 +1,97 @@
 <!-- =====================================================================
-     CABECERA Y BREADCRUMB (NAVEGACIÓN)
+     MI PERFIL (Estilo PACSLine / Modernize)
      ===================================================================== -->
-<div class="card border shadow-none position-relative overflow-hidden mb-4">
-  <div class="card-body px-4 py-3">
-    <div class="row align-items-center">
-      <div class="col-9">
-        <h4 class="fw-semibold mb-8">Mi Perfil</h4>
-        <nav aria-label="breadcrumb">
-          <ol class="breadcrumb">
-            <li class="breadcrumb-item">
-              <a class="text-muted text-decoration-none" href="<?= base_url() ?>">Inicio</a>
-            </li>
-            <li class="breadcrumb-item" aria-current="page">Mi Perfil</li>
-          </ol>
-        </nav>
-      </div>
-      <div class="col-3 d-flex justify-content-end align-items-center">
-      </div>
+<div class="card">
+    <div class="card-header bg-primary-subtle d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 text-primary fw-semibold">Mi perfil</h5>
+        <a href="<?= base_url('dashboard') ?>" class="btn btn-sm btn-outline-primary">
+            <i class="ti ti-arrow-left me-1"></i>Volver
+        </a>
     </div>
-  </div>
-</div>
 
-<!-- =====================================================================
-     FORMULARIO DE PERFIL DE USUARIO
-     ===================================================================== -->
-<div class="row">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-body">
-
+    <div class="card-body">
         <form action="<?= base_url('profile/update') ?>" method="POST" enctype="multipart/form-data" autocomplete="off">
-          <?= csrf_field() ?>
+            <?= csrf_field() ?>
 
-          <div class="text-center mb-4">
-            <!-- Contenedor del Avatar -->
-            <?php $avatarUrl = !empty($user->profile_pic) ? base_url('uploads/profile/' . $user->profile_pic) : base_url('assets/images/profile/user-default.png'); ?>
-            <img src="<?= $avatarUrl ?>" class="rounded-circle border border-2 border-primary mb-3 shadow-sm object-fit-cover" width="120" height="120" alt="Avatar" id="avatar-preview" />
-            
-            <div class="mt-2">
-              <label for="profile_pic" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm">
-                <i class="ti ti-upload me-1"></i> Seleccionar Nueva Foto
-              </label>
-              <input class="form-control d-none" type="file" id="profile_pic" name="profile_pic" accept="image/*" onchange="previewImage(event)">
-              <div class="form-text mt-2 opacity-75">Formatos: JPG, PNG, WEBP. Máx. 2MB.</div>
+            <div class="text-center mb-4">
+                <?php $avatarUrl = !empty($user->profile_pic) ? base_url('uploads/profile/' . $user->profile_pic) : base_url('assets/images/profile/user-default.png'); ?>
+                <img src="<?= $avatarUrl ?>" class="rounded-circle border border-2 border-primary mb-3 shadow-sm object-fit-cover" width="120" height="120" alt="Avatar" id="avatar-preview" />
+
+                <div class="mt-2">
+                    <label for="profile_pic" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm">
+                        <i class="ti ti-upload me-1"></i> Seleccionar nueva foto
+                    </label>
+                    <input class="form-control d-none" type="file" id="profile_pic" name="profile_pic" accept="image/*" onchange="previewImage(event)">
+                    <div class="form-text mt-2 opacity-75">Formatos: JPG, PNG, WEBP. Máx. 2MB.</div>
+                </div>
             </div>
-          </div>
 
-          <hr class="my-4 border-light-subtle opacity-25">
+            <hr class="my-4 opacity-25">
 
-          <div class="mb-3">
-            <label for="username" class="form-label fw-semibold">Nombre de Usuario (Apodo)</label>
-            <input type="text" class="form-control" id="username" name="username" value="<?= old('username', esc($user->username)) ?>">
-          </div>
-          
-          <div class="mb-3">
-            <label for="name" class="form-label fw-semibold">Nombre Completo</label>
-            <input type="text" class="form-control" id="name" name="name" value="<?= old('name', esc($user->name ?? '')) ?>" placeholder="Ej: Juan Pérez">
-          </div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="username" class="form-label fw-semibold">Nombre de usuario (Apodo)</label>
+                    <input type="text" class="form-control" id="username" name="username" value="<?= old('username', esc($user->username)) ?>">
+                </div>
 
-          <div class="mb-3">
-            <label for="email" class="form-label fw-semibold">Correo Electrónico</label>
-            <input type="email" class="form-control" id="email" name="email" value="<?= old('email', esc($user->getIdentities()[0]->secret ?? '')) ?>">
-            <div class="form-text opacity-75">Se usa para iniciar sesión.</div>
-          </div>
-          
-          <div class="mb-3">
-            <label for="phone" class="form-label fw-semibold">Número de Teléfono</label>
-            <input type="text" class="form-control" id="phone" name="phone" value="<?= old('phone', esc($user->phone ?? '')) ?>" placeholder="Ej: 600123456">
-          </div>
+                <div class="col-md-6">
+                    <label for="name" class="form-label fw-semibold">Nombre completo</label>
+                    <input type="text" class="form-control" id="name" name="name" value="<?= old('name', esc($user->name ?? '')) ?>" placeholder="Ej: Juan Pérez">
+                </div>
 
-          <div class="mb-3">
-            <label for="password" class="form-label fw-semibold">Nueva Contraseña</label>
-            <div class="input-group">
-              <input type="password" class="form-control" id="password" name="password" placeholder="Dejar vacío si no deseas cambiarla">
-              <button class="btn bg-transparent border text-muted" type="button" id="toggle-password">
-                <i class="ti ti-eye"></i>
-              </button>
+                <div class="col-md-6">
+                    <label for="email" class="form-label fw-semibold">Correo electrónico</label>
+                    <input type="email" class="form-control" id="email" name="email" value="<?= old('email', esc($user->getIdentities()[0]->secret ?? '')) ?>">
+                    <div class="form-text opacity-75">Se usa para iniciar sesión.</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="phone" class="form-label fw-semibold">Número de teléfono</label>
+                    <input type="text" class="form-control" id="phone" name="phone" value="<?= old('phone', esc($user->phone ?? '')) ?>" placeholder="Ej: 600123456">
+                </div>
+
+                <div class="col-md-6">
+                    <label for="password" class="form-label fw-semibold">Nueva contraseña</label>
+                    <div class="position-relative">
+                        <input type="password" class="form-control pe-5" id="password" name="password" placeholder="Dejar vacío si no deseas cambiarla">
+                        <button class="btn border-0 bg-transparent text-muted position-absolute top-50 end-0 translate-middle-y pe-3 shadow-none" type="button" id="toggle-password" aria-label="Mostrar contraseña">
+                            <i class="ti ti-eye fs-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="password_confirm" class="form-label fw-semibold">Confirmar contraseña</label>
+                    <div class="position-relative">
+                        <input type="password" class="form-control pe-5" id="password_confirm" name="password_confirm" placeholder="Repite la nueva contraseña">
+                        <button class="btn border-0 bg-transparent text-muted position-absolute top-50 end-0 translate-middle-y pe-3 shadow-none" type="button" id="toggle-password-confirm" aria-label="Mostrar confirmación de contraseña">
+                            <i class="ti ti-eye fs-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <label for="theme" class="form-label fw-semibold">Tema (Apariencia)</label>
+                    <select class="form-select" id="theme" name="theme">
+                        <option value="system" <?= old('theme', esc($user->theme ?? 'system')) === 'system' ? 'selected' : '' ?>>Automático (Sistema)</option>
+                        <option value="dark" <?= old('theme', esc($user->theme ?? 'system')) === 'dark' ? 'selected' : '' ?>>Tema Oscuro</option>
+                        <option value="light" <?= old('theme', esc($user->theme ?? 'system')) === 'light' ? 'selected' : '' ?>>Tema Claro</option>
+                    </select>
+                </div>
             </div>
-          </div>
-          
-          <div class="mb-3">
-            <label for="password_confirm" class="form-label fw-semibold">Confirmar Contraseña</label>
-            <div class="input-group">
-              <input type="password" class="form-control" id="password_confirm" name="password_confirm" placeholder="Repite la nueva contraseña">
-              <button class="btn bg-transparent border text-muted" type="button" id="toggle-password-confirm">
-                <i class="ti ti-eye"></i>
-              </button>
+
+            <div class="d-flex justify-content-center gap-2 mt-4">
+                <a href="<?= base_url('dashboard') ?>" class="btn btn-sm btn-dark px-3">
+                    <i class="ti ti-x me-1"></i>Cancelar
+                </a>
+                <button type="submit" class="btn btn-sm btn-primary px-3">
+                    <i class="ti ti-device-floppy me-1"></i>Guardar cambios
+                </button>
             </div>
-          </div>
-
-          <div class="mb-4">
-            <label for="theme" class="form-label fw-semibold">Tema (Apariencia)</label>
-            <select class="form-select" id="theme" name="theme">
-              <option value="system" <?= old('theme', esc($user->theme ?? 'system')) === 'system' ? 'selected' : '' ?>>Automático (Sistema)</option>
-              <option value="dark" <?= old('theme', esc($user->theme ?? 'system')) === 'dark' ? 'selected' : '' ?>>Tema Oscuro</option>
-              <option value="light" <?= old('theme', esc($user->theme ?? 'system')) === 'light' ? 'selected' : '' ?>>Tema Claro</option>
-            </select>
-          </div>
-
-          <div class="d-flex justify-content-center mt-5">
-            <a href="<?= base_url('dashboard') ?>" class="btn btn-outline-primary px-4 me-2">
-                <i class="ti ti-x me-1"></i>Cancelar
-            </a>
-            <button type="submit" class="btn btn-primary px-4">
-                <i class="ti ti-device-floppy me-1"></i>Guardar Cambios
-            </button>
-          </div>
         </form>
-      </div>
     </div>
-  </div>
 </div>
 
-<!-- =====================================================================
-     SCRIPT DE PREVISUALIZACIÓN DE IMAGEN
-     ===================================================================== -->
 <script>
   function previewImage(event) {
     const reader = new FileReader();
@@ -126,25 +103,23 @@
   }
 
   document.addEventListener("DOMContentLoaded", function() {
-    // Toggle para Nueva Contraseña
     const togglePassword = document.getElementById('toggle-password');
     const passwordInput = document.getElementById('password');
     if (togglePassword && passwordInput) {
       togglePassword.addEventListener('click', function () {
         const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
         passwordInput.setAttribute('type', type);
-        this.innerHTML = type === 'password' ? '<i class="ti ti-eye"></i>' : '<i class="ti ti-eye-off"></i>';
+        this.innerHTML = type === 'password' ? '<i class="ti ti-eye fs-5"></i>' : '<i class="ti ti-eye-off fs-5"></i>';
       });
     }
 
-    // Toggle para Confirmar Contraseña
     const togglePasswordConfirm = document.getElementById('toggle-password-confirm');
     const passwordConfirmInput = document.getElementById('password_confirm');
     if (togglePasswordConfirm && passwordConfirmInput) {
       togglePasswordConfirm.addEventListener('click', function () {
         const type = passwordConfirmInput.getAttribute('type') === 'password' ? 'text' : 'password';
         passwordConfirmInput.setAttribute('type', type);
-        this.innerHTML = type === 'password' ? '<i class="ti ti-eye"></i>' : '<i class="ti ti-eye-off"></i>';
+        this.innerHTML = type === 'password' ? '<i class="ti ti-eye fs-5"></i>' : '<i class="ti ti-eye-off fs-5"></i>';
       });
     }
   });

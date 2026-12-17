@@ -1,79 +1,37 @@
 <!-- =====================================================================
-     CABECERA Y BREADCRUMB (NAVEGACIÓN)
+     DETALLE DE LA ORDEN (Estilo PACSLine / Modernize)
      ===================================================================== -->
-<div class="card border shadow-none position-relative overflow-hidden mb-4">
-  <div class="card-body px-4 py-3">
-    <div class="row align-items-center">
-      <div class="col-12 col-md-7 mb-3 mb-md-0">
-        <h4 class="fw-semibold mb-8">Detalle de la Orden</h4>
-        <nav aria-label="breadcrumb">
-          <ol class="breadcrumb">
-            <li class="breadcrumb-item">
-              <a class="text-muted text-decoration-none" href="<?= site_url() ?>">Inicio</a>
-            </li>
-            <li class="breadcrumb-item">
-              <a class="text-muted text-decoration-none" href="<?= site_url('orders') ?>">Órdenes</a>
-            </li>
-            <li class="breadcrumb-item" aria-current="page">Detalle</li>
-          </ol>
-        </nav>
-      </div>
-      <div class="col-12 col-md-5 d-flex justify-content-end align-items-center gap-2">
-          <?php if (!empty($prevOrder)): ?>
-              <a href="<?= site_url('orders/show/'.$prevOrder['ot_id']) ?>" class="btn btn-primary d-flex align-items-center justify-content-center px-2" title="Anterior (OT <?= esc($prevOrder['ot_numero']) ?>)">
-                  <i class="ti ti-chevron-left fs-5"></i>
-              </a>
-          <?php endif; ?>
-          
-          <?php if (!empty($nextOrder)): ?>
-              <a href="<?= site_url('orders/show/'.$nextOrder['ot_id']) ?>" class="btn btn-primary d-flex align-items-center justify-content-center px-2" title="Siguiente (OT <?= esc($nextOrder['ot_numero']) ?>)">
-                  <i class="ti ti-chevron-right fs-5"></i>
-              </a>
-          <?php endif; ?>
+<div class="card mb-4">
+    <div class="card-header bg-primary-subtle d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <?php
+                $logoFile   = \App\Libraries\OrderCatalog::operatorLogoFile($order['ot_operadora'] ?? null);
+                $showStatus = \App\Libraries\OrderCatalog::statusInfo($order['ot_estado'] ?? null);
+            ?>
+            <?php if ($logoFile): ?>
+                <img src="<?= base_url('assets/images/operators/' . $logoFile) ?>" alt="<?= esc($order['ot_operadora']) ?>" class="operator-icon-sm" title="<?= esc($order['ot_operadora']) ?>">
+            <?php endif; ?>
+            <h5 class="mb-0 text-primary fw-semibold">OT <?= esc($order['ot_numero']) ?></h5>
+            <span class="badge <?= $showStatus['badge'] ?> fs-2 fw-semibold"><?= esc($showStatus['label']) ?></span>
+        </div>
 
-      </div>
+        <div class="d-flex align-items-center gap-2">
+            <?php if (!empty($prevOrder)): ?>
+                <a href="<?= site_url('orders/show/' . $prevOrder['ot_id']) ?>" class="btn btn-sm btn-outline-primary" title="Anterior (OT <?= esc($prevOrder['ot_numero']) ?>)">
+                    <i class="ti ti-chevron-left fs-4"></i>
+                </a>
+            <?php endif; ?>
+            <?php if (!empty($nextOrder)): ?>
+                <a href="<?= site_url('orders/show/' . $nextOrder['ot_id']) ?>" class="btn btn-sm btn-outline-primary" title="Siguiente (OT <?= esc($nextOrder['ot_numero']) ?>)">
+                    <i class="ti ti-chevron-right fs-4"></i>
+                </a>
+            <?php endif; ?>
+            <a href="<?= site_url('orders') ?>" class="btn btn-sm btn-outline-primary">
+                <i class="ti ti-arrow-left me-1"></i>Volver
+            </a>
+        </div>
     </div>
-  </div>
-</div>
-
-
-<div class="row">
-    <!-- Detalles Principales (Formulario Desactivado) -->
-    <div class="col-12">
-        <div class="card mb-4">
-            <div class="card-body">
-                <h4 class="fw-semibold text-white mb-4 d-flex align-items-center justify-content-between pb-3 border-bottom">
-                    <div class="d-flex align-items-center gap-2">
-                        <?php 
-                            $opKey = strtolower($order['ot_operadora'] ?? '');
-                            $logoFile = '';
-                            if (in_array($opKey, ['digi', 'finetwork', 'jazztel', 'lowi', 'masmovil', 'movistar', 'o2', 'orange', 'pepephone', 'vodafone', 'yoigo', 'r-cable', 'virgin'])) {
-                                $logoFile = $opKey . '.png';
-                            }
-                        ?>
-                        <?php if ($logoFile): ?>
-                            <img src="<?= base_url('assets/images/operators/' . $logoFile) ?>" alt="<?= esc($order['ot_operadora']) ?>" class="operator-logo-show" title="<?= esc($order['ot_operadora']) ?>">
-                        <?php elseif (!empty($order['ot_operadora'])): ?>
-                            <span class="fs-5 text-muted">(<?= htmlspecialchars($order['ot_operadora']) ?>)</span>
-                        <?php endif; ?>
-
-                        <span>OT <?= htmlspecialchars($order['ot_numero']) ?></span>
-                    </div>
-
-                    <div class="ot-status-header">
-                        <?php if($order['ot_estado'] == 1): ?>
-                            <span class="text-success fw-normal d-flex align-items-center gap-1"><i class="ti ti-check"></i> <span class="d-none d-sm-inline text-uppercase">Finalizada</span></span>
-                        <?php elseif($order['ot_estado'] == 2): ?>
-                            <span class="text-danger fw-normal d-flex align-items-center gap-1"><i class="ti ti-alert-circle"></i> <span class="d-none d-sm-inline text-uppercase">Escalada</span></span>
-                        <?php elseif($order['ot_estado'] == 3): ?>
-                            <span class="text-danger fw-normal d-flex align-items-center gap-1"><i class="ti ti-alert-triangle"></i> <span class="d-none d-sm-inline text-uppercase">Incidencia</span></span>
-                        <?php elseif($order['ot_estado'] == 4): ?>
-                            <span class="text-danger fw-normal d-flex align-items-center gap-1"><i class="ti ti-ban"></i> <span class="d-none d-sm-inline text-uppercase">Anulada</span></span>
-                        <?php else: ?>
-                            <span class="text-warning fw-normal d-flex align-items-center gap-1"><i class="ti ti-clock"></i> <span class="d-none d-sm-inline text-uppercase">Pendiente</span></span>
-                        <?php endif; ?>
-                    </div>
-                </h4>
+    <div class="card-body">
 
                 <div class="row">
                     <div class="col-md-4 mb-3">
@@ -116,14 +74,7 @@
                     
                     <div class="col-md-4 mb-3">
                         <label class="form-label text-muted font-size-13">Estado de la Orden</label>
-                        <?php 
-                            $estadoTxt = 'Pendiente';
-                            if($order['ot_estado'] == 1) $estadoTxt = 'Finalizada';
-                            if($order['ot_estado'] == 2) $estadoTxt = 'Escalada';
-                            if($order['ot_estado'] == 3) $estadoTxt = 'Incidencia';
-                            if($order['ot_estado'] == 4) $estadoTxt = 'Anulada';
-                        ?>
-                        <input type="text" class="form-control" disabled value="<?= $estadoTxt ?>">
+                        <input type="text" class="form-control" disabled value="<?= esc($showStatus['label']) ?>">
                     </div>
                     <div class="col-md-4 mb-3">
                         <label class="form-label text-muted font-size-13">Fecha de la Orden</label>
@@ -147,30 +98,28 @@
                         </div>
                     </div>
 
-                    <div class="col-md-4 mb-3">
+                    <div class="col-12 mb-3">
                         <label class="form-label text-muted font-size-13">Importe</label>
                         <input type="text" class="form-control" disabled value="<?= number_format($order['ot_precio'], 2, ',', '.') ?> €">
                     </div>
                 </div>
 
                 <?php if (auth()->user()->can('orders.view_all') || $order['ot_usr'] == auth()->user()->id): ?>
-                <div class="d-flex justify-content-center mt-4 gap-2 border-top pt-4">
-                    <a href="<?= site_url('orders/edit/'.$order['ot_id']) ?>" class="btn btn-primary d-flex align-items-center justify-content-center gap-2 px-3">
-                        <i class="ti ti-pencil fs-5"></i>
-                        <span class="d-none d-md-inline">Editar</span>
+                <div class="d-flex justify-content-center mt-4 gap-2 border-top pt-4 action-btn-group-mobile">
+                    <a href="<?= site_url('orders/edit/' . $order['ot_id']) ?>" class="btn btn-sm btn-primary d-inline-flex align-items-center justify-content-center gap-1 px-3">
+                        <i class="ti ti-pencil fs-4"></i>
+                        <span>Editar</span>
                     </a>
-                    <button type="button" class="btn btn-outline-primary d-flex align-items-center justify-content-center gap-2 px-3" data-bs-toggle="modal" data-bs-target="#uploadImagesModal" title="Subir archivo">
-                        <i class="ti ti-photo fs-5"></i>
-                        <span class="d-none d-md-inline">Subir archivo</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center justify-content-center gap-1 px-3" data-bs-toggle="modal" data-bs-target="#uploadImagesModal" title="Subir archivo">
+                        <i class="ti ti-photo fs-4"></i>
+                        <span>Subir archivo</span>
                     </button>
-                    <button type="button" class="btn btn-outline-primary d-flex align-items-center justify-content-center gap-2 px-3" onclick="confirmarEnvioCorreo()" title="Enviar por correo">
-                        <i class="ti ti-mail fs-5"></i>
-                        <span class="d-none d-md-inline">Enviar correo</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center justify-content-center gap-1 px-3" onclick="confirmarEnvioCorreo()" title="Enviar por correo">
+                        <i class="ti ti-mail fs-4"></i>
+                        <span>Enviar correo</span>
                     </button>
                 </div>
                 <?php endif; ?>
-            </div>
-        </div>
     </div>
 </div>
 
@@ -179,8 +128,10 @@
      ===================================================================== -->
 <?php if (!empty($images)): ?>
 <div class="card mb-4">
+    <div class="card-header bg-primary-subtle d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 text-primary fw-semibold">Evidencias fotográficas</h5>
+    </div>
     <div class="card-body">
-        <h5 class="card-title fw-semibold mb-4 border-bottom pb-2">Evidencias Fotográficas</h5>
         
         <div class="row g-3">
             <?php foreach($images as $img): ?>
@@ -226,9 +177,9 @@
                     <input name="imagen" type="file" multiple accept="image/*" />
                 </div>
             </form>
-            <div class="modal-footer border-0 pt-0 justify-content-center mt-3">
-                <button type="button" class="btn btn-outline-primary px-4" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" id="submitDropzone" class="btn btn-primary px-4 d-flex align-items-center gap-1"><i class="ti ti-cloud-upload"></i> Subir Archivos</button>
+            <div class="modal-footer border-0 pt-0 justify-content-center gap-2 mt-3">
+                <button type="button" class="btn btn-sm btn-dark px-3" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" id="submitDropzone" class="btn btn-sm btn-primary px-3 d-inline-flex align-items-center gap-1"><i class="ti ti-cloud-upload"></i> Subir archivos</button>
             </div>
         </div>
     </div>
@@ -249,7 +200,7 @@ function confirmarEnvioCorreo() {
         reverseButtons: true,
         customClass: {
             confirmButton: 'btn btn-primary ms-2',
-            cancelButton: 'btn btn-outline-primary'
+            cancelButton: 'btn btn-dark'
         },
         buttonsStyling: false,
         background: 'var(--bs-card-bg)',
@@ -271,7 +222,7 @@ function eliminarImagen(imgId, otId) {
         reverseButtons: true,
         customClass: {
             confirmButton: 'btn btn-danger ms-2',
-            cancelButton: 'btn btn-outline-primary'
+            cancelButton: 'btn btn-dark'
         },
         buttonsStyling: false,
         confirmButtonText: 'Sí, eliminar',
@@ -325,7 +276,15 @@ document.addEventListener("DOMContentLoaded", function() {
                     if (dz.getQueuedFiles().length > 0) {
                         dz.processQueue();
                     } else {
-                        Swal.fire('Atención', 'No has seleccionado ningún archivo.', 'info');
+                        Swal.fire({
+                            title: 'Atención',
+                            text: 'No has seleccionado ningún archivo.',
+                            icon: 'info',
+                            buttonsStyling: false,
+                            customClass: { confirmButton: 'btn btn-primary' },
+                            background: 'var(--bs-card-bg)',
+                            color: 'var(--bs-heading-color)'
+                        });
                     }
                 });
 
@@ -336,7 +295,15 @@ document.addEventListener("DOMContentLoaded", function() {
 
                 this.on("error", function(file, response) {
                     if (typeof response === 'object' && response.error) {
-                        Swal.fire('Error', response.error, 'error');
+                        Swal.fire({
+                            title: 'Error',
+                            text: response.error,
+                            icon: 'error',
+                            buttonsStyling: false,
+                            customClass: { confirmButton: 'btn btn-primary' },
+                            background: 'var(--bs-card-bg)',
+                            color: 'var(--bs-heading-color)'
+                        });
                     }
                 });
             }

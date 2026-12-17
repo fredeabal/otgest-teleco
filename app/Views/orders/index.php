@@ -1,204 +1,177 @@
 <!-- =====================================================================
-     CABECERA Y BREADCRUMB (NAVEGACIÓN)
+     LISTADO DE ÓRDENES DE TRABAJO (Estilo PACSLine / Modernize)
      ===================================================================== -->
-<div class="card border shadow-none position-relative overflow-hidden mb-4">
-  <div class="card-body px-4 py-3">
-    <div class="row align-items-center">
-      <div class="col-12 col-md-8 text-center text-md-start">
-        <h4 class="fw-semibold mb-2 mb-md-8">Órdenes de Trabajo</h4>
-        <nav aria-label="breadcrumb" class="d-flex justify-content-center justify-content-md-start">
-          <ol class="breadcrumb mb-0">
-            <li class="breadcrumb-item">
-              <a class="text-muted text-decoration-none" href="<?= site_url() ?>">Inicio</a>
-            </li>
-            <li class="breadcrumb-item" aria-current="page">Órdenes</li>
-          </ol>
-        </nav>
-      </div>
-      <div class="col-12 col-md-4 d-flex justify-content-center justify-content-md-end align-items-center mt-3 mt-md-0">
-        <a href="<?= site_url('orders/create') ?>" class="btn btn-primary border-0 d-flex align-items-center gap-1">
-          <i class="ti ti-plus"></i>
-          <span>Nueva Orden</span>
+<?php
+$hasActiveFilters = !empty($search) || !empty($operadora) || (isset($estado) && $estado !== '') || (isset($imputada) && $imputada !== '') || !empty($tipo) || !empty($fecha_desde) || !empty($fecha_hasta) || !empty($usuario);
+$hasAdvancedFilters = !empty($operadora) || (isset($estado) && $estado !== '') || (isset($imputada) && $imputada !== '') || !empty($tipo) || !empty($fecha_desde) || !empty($fecha_hasta) || !empty($usuario);
+?>
+
+<div class="card">
+    <div class="card-header bg-primary-subtle d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 text-primary fw-semibold">Listado de órdenes de trabajo</h5>
+        <a href="<?= site_url('orders/create') ?>" class="btn btn-sm btn-primary" title="Nueva orden">
+            <i class="ti ti-plus fs-4"></i> <span class="d-none d-md-inline ms-1">Nueva orden</span>
         </a>
-      </div>
     </div>
-  </div>
-</div>
 
-<!-- =====================================================================
-     LISTADO DE ÓRDENES Y BÚSQUEDA
-     ===================================================================== -->
-<div class="row">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-body">
-                <div class="d-flex flex-wrap justify-content-end align-items-center mb-4 gap-3">
-                    <form method="GET" action="<?= site_url('orders') ?>" class="d-flex align-items-center gap-2 w-100 w-md-auto search-form-responsive ms-auto" autocomplete="off">
-                        <div class="position-relative w-100 search-box-container">
-                            <input type="text" name="search" id="search-orders" class="form-control" placeholder="Buscar orden..." value="<?= isset($search) ? esc($search) : '' ?>">
-                            <button type="button" class="btn position-absolute text-muted end-0 top-50 translate-middle-y border-0" data-bs-toggle="collapse" data-bs-target="#advancedFilters" aria-expanded="false" aria-controls="advancedFilters" title="Filtros avanzados">
-                                <i class="ti ti-adjustments-horizontal"></i>
-                            </button>
-                            <button type="submit" class="position-absolute top-50 translate-middle-y bg-transparent border-0 text-muted" style="left: 0.75rem; padding:0; z-index: 10;">
-                                <i class="ti ti-search search-icon text-muted" style="position:static; transform:none;"></i>
-                            </button>
+    <div class="card-body">
+        <form method="GET" action="<?= site_url('orders') ?>" id="ordersFilterForm" autocomplete="off">
+            <div class="input-group flex-nowrap mb-3">
+                <span class="input-group-text"><i class="ti ti-search"></i></span>
+                <input type="text" name="search" id="search-orders" class="form-control" placeholder="Buscar por nº OT, cliente, operadora o teléfono..." value="<?= isset($search) ? esc($search) : '' ?>">
+                <button type="button" class="input-group-text text-muted" data-bs-toggle="collapse" data-bs-target="#advancedFilters" aria-expanded="<?= $hasAdvancedFilters ? 'true' : 'false' ?>" aria-controls="advancedFilters" title="Filtros avanzados">
+                    <i class="ti ti-adjustments-horizontal"></i>
+                </button>
+                <?php if ($hasActiveFilters): ?>
+                    <a href="<?= site_url('orders') ?>" class="input-group-text text-muted text-decoration-none" title="Limpiar filtros" aria-label="Limpiar filtros">
+                        <i class="ti ti-x"></i>
+                    </a>
+                <?php endif; ?>
+            </div>
+
+            <!-- Filtros Avanzados -->
+            <div class="collapse <?= $hasAdvancedFilters ? 'show' : '' ?> mb-4" id="advancedFilters">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label fs-2 fw-semibold" for="filter-operadora">Operadora</label>
+                        <select class="form-select filter-select" id="filter-operadora" name="operadora">
+                            <option value="">Todas las operadoras</option>
+                            <?php foreach (\App\Libraries\OrderCatalog::operators() as $op): ?>
+                                <option value="<?= $op ?>" <?= (isset($operadora) && $operadora == $op) ? 'selected' : '' ?>><?= $op ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fs-2 fw-semibold" for="filter-estado">Estado</label>
+                        <select class="form-select filter-select" id="filter-estado" name="estado">
+                            <option value="">Todos los estados</option>
+                            <?php foreach (\App\Libraries\OrderCatalog::statuses() as $code => $info): ?>
+                                <option value="<?= $code ?>" <?= (isset($estado) && $estado === (string) $code) ? 'selected' : '' ?>><?= esc($info['label']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fs-2 fw-semibold" for="filter-imputada">Imputación</label>
+                        <select class="form-select filter-select" id="filter-imputada" name="imputada">
+                            <option value="">Todas</option>
+                            <option value="1" <?= (isset($imputada) && $imputada === '1') ? 'selected' : '' ?>>Imputadas</option>
+                            <option value="0" <?= (isset($imputada) && $imputada === '0') ? 'selected' : '' ?>>Sin imputar</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fs-2 fw-semibold" for="filter-tipo">Tipo</label>
+                        <select class="form-select filter-select" id="filter-tipo" name="tipo">
+                            <option value="">Todos los tipos</option>
+                            <?php foreach (\App\Libraries\OrderCatalog::workTypes() as $val => $label): ?>
+                                <option value="<?= $val ?>" <?= (isset($tipo) && $tipo == $val) ? 'selected' : '' ?>><?= esc($label) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <?php $dateColClass = auth()->user()->can('orders.view_all') ? 'col-md-4' : 'col-md-6'; ?>
+                    <div class="<?= $dateColClass ?>">
+                        <label class="form-label fs-2 fw-semibold" for="filter-fecha-desde">Fecha desde</label>
+                        <div class="input-group flex-nowrap">
+                            <span class="input-group-text"><i class="ti ti-calendar"></i></span>
+                            <input type="text" class="form-control filter-input datepicker-input" id="filter-fecha-desde" name="fecha_desde" placeholder="dd/mm/aaaa" value="<?= isset($fecha_desde) ? esc($fecha_desde) : '' ?>" autocomplete="off">
                         </div>
-                    </form>
+                    </div>
+                    <div class="<?= $dateColClass ?>">
+                        <label class="form-label fs-2 fw-semibold" for="filter-fecha-hasta">Fecha hasta</label>
+                        <div class="input-group flex-nowrap">
+                            <span class="input-group-text"><i class="ti ti-calendar"></i></span>
+                            <input type="text" class="form-control filter-input datepicker-input" id="filter-fecha-hasta" name="fecha_hasta" placeholder="dd/mm/aaaa" value="<?= isset($fecha_hasta) ? esc($fecha_hasta) : '' ?>" autocomplete="off">
+                        </div>
+                    </div>
+                    <?php if (auth()->user()->can('orders.view_all')): ?>
+                        <div class="col-md-4">
+                            <label class="form-label fs-2 fw-semibold" for="filter-usuario">Técnico</label>
+                            <select class="form-select filter-select" id="filter-usuario" name="usuario">
+                                <option value="">Todos los técnicos</option>
+                                <?php foreach ($users as $usr): ?>
+                                    <option value="<?= $usr->id ?>" <?= (isset($usuario) && $usuario == $usr->id) ? 'selected' : '' ?>><?= esc($usr->username) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    <?php endif; ?>
                 </div>
-                
-                <!-- Collapse Filtros Avanzados -->
-                <div class="collapse mb-4" id="advancedFilters">
-                    <div class="card card-body bg-transparent border-0 shadow-none mb-0 p-0">
-                        <div class="row g-3">
-                            <div class="col-md-3">
-                                <label class="form-label fs-2 fw-semibold">Operadora</label>
-                                <select class="form-select filter-select" id="filter-operadora" name="operadora">
-                                    <option value="">Todas las operadoras</option>
-                                    <?php 
-                                        $operadoras = ['DIGI', 'FINETWORK', 'JAZZTEL', 'LOWI', 'MASMOVIL', 'MOVISTAR', 'O2', 'ORANGE', 'PEPEPHONE', 'R-CABLE', 'VIRGIN', 'VODAFONE', 'YOIGO'];
-                                        foreach($operadoras as $op): 
-                                    ?>
-                                        <option value="<?= $op ?>" <?= (isset($operadora) && $operadora == $op) ? 'selected' : '' ?>><?= $op ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                            <div class="col-md-3">
-                                <label class="form-label fs-2 fw-semibold">Estado</label>
-                                <select class="form-select filter-select" id="filter-estado" name="estado">
-                                    <option value="">Todos los estados</option>
-                                    <option value="1" <?= (isset($estado) && $estado == '1') ? 'selected' : '' ?>>Finalizado</option>
-                                    <option value="2" <?= (isset($estado) && $estado == '2') ? 'selected' : '' ?>>Escalado</option>
-                                    <option value="3" <?= (isset($estado) && $estado == '3') ? 'selected' : '' ?>>Incidencia</option>
-                                    <option value="4" <?= (isset($estado) && $estado == '4') ? 'selected' : '' ?>>Anulado</option>
-                                </select>
-                            </div>
-                            <div class="col-md-3">
-                                <label class="form-label fs-2 fw-semibold">Imputación</label>
-                                <select class="form-select filter-select" id="filter-imputada" name="imputada">
-                                    <option value="">Todas</option>
-                                    <option value="1" <?= (isset($imputada) && $imputada == '1') ? 'selected' : '' ?>>Imputadas</option>
-                                    <option value="0" <?= (isset($imputada) && $imputada == '0') ? 'selected' : '' ?>>Sin imputar</option>
-                                </select>
-                            </div>
-                            <div class="col-md-3">
-                                <label class="form-label fs-2 fw-semibold">Tipo</label>
-                                <select class="form-select filter-select" id="filter-tipo" name="tipo">
-                                    <option value="">Todos los tipos</option>
-                                    <option value="INSTALACION" <?= (isset($tipo) && $tipo == 'INSTALACION') ? 'selected' : '' ?>>Instalación</option>
-                                    <option value="AVERIA" <?= (isset($tipo) && $tipo == 'AVERIA') ? 'selected' : '' ?>>Avería</option>
-                                    <option value="MODIFICACION" <?= (isset($tipo) && $tipo == 'MODIFICACION') ? 'selected' : '' ?>>Modificación</option>
-                                    <option value="TRASLADO" <?= (isset($tipo) && $tipo == 'TRASLADO') ? 'selected' : '' ?>>Traslado</option>
-                                    <option value="PORTABILIDAD" <?= (isset($tipo) && $tipo == 'PORTABILIDAD') ? 'selected' : '' ?>>Portabilidad</option>
-                                    <option value="BAJA" <?= (isset($tipo) && $tipo == 'BAJA') ? 'selected' : '' ?>>Baja</option>
-                                    <option value="AUDITORIA" <?= (isset($tipo) && $tipo == 'AUDITORIA') ? 'selected' : '' ?>>Auditoría</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="row g-3 mt-1">
+            </div>
+        </form>
+
+        <div id="orders-list-container">
+            <?php $colSpan = auth()->user()->can('orders.view_all') ? 7 : 6; ?>
+
+            <!-- Vista Escritorio -->
+            <div class="mb-4 border rounded-1 table-responsive d-none d-md-block">
+                <table class="table text-nowrap mb-0 align-middle table-hover" id="orders-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Nº OT</th>
+                            <th class="text-center">Tipo</th>
                             <?php if (auth()->user()->can('orders.view_all')): ?>
-                                <div class="col-md-4">
-                                    <label class="form-label fs-2 fw-semibold">Fecha Desde</label>
-                                    <input type="text" class="form-control filter-input filter-datepicker" id="filter-fecha-desde" name="fecha_desde" placeholder="DD/MM/YYYY" value="<?= isset($fecha_desde) ? esc($fecha_desde) : '' ?>" autocomplete="off">
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label fs-2 fw-semibold">Fecha Hasta</label>
-                                    <input type="text" class="form-control filter-input filter-datepicker" id="filter-fecha-hasta" name="fecha_hasta" placeholder="DD/MM/YYYY" value="<?= isset($fecha_hasta) ? esc($fecha_hasta) : '' ?>" autocomplete="off">
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label fs-2 fw-semibold">Técnico</label>
-                                    <select class="form-select filter-select" id="filter-usuario" name="usuario">
-                                        <option value="">Todos los técnicos</option>
-                                        <?php foreach ($users as $usr): ?>
-                                            <option value="<?= $usr->id ?>" <?= (isset($usuario) && $usuario == $usr->id) ? 'selected' : '' ?>><?= esc($usr->username) ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                            <?php else: ?>
-                                <div class="col-md-6">
-                                    <label class="form-label fs-2 fw-semibold">Fecha Desde</label>
-                                    <input type="text" class="form-control filter-input filter-datepicker" id="filter-fecha-desde" name="fecha_desde" placeholder="DD/MM/YYYY" value="<?= isset($fecha_desde) ? esc($fecha_desde) : '' ?>" autocomplete="off">
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label fs-2 fw-semibold">Fecha Hasta</label>
-                                    <input type="text" class="form-control filter-input filter-datepicker" id="filter-fecha-hasta" name="fecha_hasta" placeholder="DD/MM/YYYY" value="<?= isset($fecha_hasta) ? esc($fecha_hasta) : '' ?>" autocomplete="off">
-                                </div>
+                                <th>Técnico</th>
                             <?php endif; ?>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="orders-list-container">
-
-                <?php if (empty($orders)): ?>
-                    <div class="alert alert-dark text-center py-4" role="alert">
-                        <?= !empty($search) ? 'No se encontraron órdenes para tu búsqueda.' : 'No se encontraron órdenes de trabajo.' ?>
-                    </div>
-                <?php else: ?>
-                <div class="table-responsive-lg">
-                    <table class="table table-hover align-middle text-nowrap text-center" id="orders-table">
-                        <thead>
+                            <th>Cliente</th>
+                            <th class="text-center">Estado</th>
+                            <th class="text-end pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($orders)): ?>
                             <tr>
-                                <th class="text-start">Fecha</th>
-                                <th class="text-center">Nº OT</th>
-                                <th class="text-center d-none d-md-table-cell">Tipo</th>
-                                <?php if (auth()->user()->can('orders.view_all')): ?>
-                                    <th class="text-start d-none d-md-table-cell">Técnico</th>
-                                <?php endif; ?>
-                                <th class="text-start d-none d-md-table-cell">Cliente</th>
-                                <th class="text-center d-none d-md-table-cell">Estado</th>
-                                <th class="text-end"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($orders as $order): ?>
-                             <tr onclick="window.location='<?= site_url('orders/show/' . $order['ot_id']) ?>'" class="cursor-pointer">
-                                <td class="text-start"><?= esc(date('d/m/Y', strtotime($order['ot_fecha']))) ?></td>
-                                <td class="text-center fw-bold text-primary-hover">
-                                    <div class="d-flex align-items-center justify-content-center gap-1">
-                                        <?php 
-                                        $opKey = strtolower($order['ot_operadora'] ?? '');
-                                        $logoFile = '';
-                                        if (in_array($opKey, ['digi', 'finetwork', 'jazztel', 'lowi', 'masmovil', 'movistar', 'o2', 'orange', 'pepephone', 'vodafone', 'yoigo', 'r-cable', 'virgin'])) {
-                                            $logoFile = $opKey . '.png';
-                                        }
-                                        if ($logoFile): ?>
-                                            <img src="<?= base_url('assets/images/operators/' . $logoFile) ?>" alt="<?= esc($order['ot_operadora']) ?>" style="width: 20px; height: 20px; object-fit: contain; flex-shrink: 0;" title="<?= esc($order['ot_operadora']) ?>">
-                                        <?php endif; ?>
-                                        <span><?= esc($order['ot_numero']) ?></span>
+                                <td colspan="<?= $colSpan ?>" class="text-center py-4 text-muted">
+                                    <div class="py-3">
+                                        <i class="ti ti-briefcase d-block mb-2 text-muted opacity-75 fs-2-5rem"></i>
+                                        <span><?= !empty($search) ? 'No se encontraron órdenes para tu búsqueda.' : 'No se encontraron órdenes de trabajo.' ?></span>
                                     </div>
                                 </td>
-                                <td class="text-center d-none d-md-table-cell"><?= esc($order['ot_tipo']) ?></td>
-                                <?php if (auth()->user()->can('orders.view_all')): ?>
-                                    <td class="text-start d-none d-md-table-cell"><?= esc($order['username'] ?? 'Sistema') ?></td>
-                                <?php endif; ?>
-                                <td class="text-start d-none d-md-table-cell"><?= esc($order['ot_cliente']) ?></td>
-                                <td class="text-center d-none d-md-table-cell">
-                                    <?php if($order['ot_estado'] == 1): ?>
-                                        <span class="badge bg-success badge-status">Finalizada</span>
-                                    <?php elseif($order['ot_estado'] == 2): ?>
-                                        <span class="badge bg-danger badge-status">Escalada</span>
-                                    <?php elseif($order['ot_estado'] == 3): ?>
-                                        <span class="badge bg-danger badge-status">Incidencia</span>
-                                    <?php elseif($order['ot_estado'] == 4): ?>
-                                        <span class="badge bg-danger badge-status">Anulada</span>
-                                    <?php else: ?>
-                                        <span class="badge bg-warning badge-status text-dark">Pendiente</span>
-                                    <?php endif; ?>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach ($orders as $order):
+                                $logoFile    = \App\Libraries\OrderCatalog::operatorLogoFile($order['ot_operadora'] ?? null);
+                                $statusInfo  = \App\Libraries\OrderCatalog::statusInfo($order['ot_estado'] ?? null);
+                                $statusBadge = $statusInfo['badge'];
+                                $statusText  = $statusInfo['label'];
+                            ?>
+                            <tr onclick="window.location='<?= site_url('orders/show/' . $order['ot_id']) ?>'" class="cursor-pointer">
+                                <td class="text-muted"><?= esc(date('d/m/Y', strtotime($order['ot_fecha']))) ?></td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <?php if ($logoFile): ?>
+                                            <img src="<?= base_url('assets/images/operators/' . $logoFile) ?>" alt="<?= esc($order['ot_operadora']) ?>" class="operator-icon-sm" title="<?= esc($order['ot_operadora']) ?>">
+                                        <?php endif; ?>
+                                        <strong class="fw-semibold text-body"><?= esc($order['ot_numero']) ?></strong>
+                                    </div>
                                 </td>
-                                <td class="text-end" onclick="event.stopPropagation();">
-                                    <div class="dropdown">
-                                        <button class="btn btn-sm bg-transparent border-0 text-muted shadow-none p-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-bs-popper-config='{"strategy":"fixed"}'>
-                                            <i class="ti ti-dots-vertical fs-5"></i>
+                                <td class="text-center">
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-2 fw-semibold"><?= esc($order['ot_tipo']) ?></span>
+                                </td>
+                                <?php if (auth()->user()->can('orders.view_all')): ?>
+                                    <td class="text-muted"><?= esc($order['username'] ?? 'Sistema') ?></td>
+                                <?php endif; ?>
+                                <td class="text-muted">
+                                    <div class="text-truncate order-client-truncate" title="<?= esc($order['ot_cliente']) ?>">
+                                        <?= esc($order['ot_cliente']) ?>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge <?= $statusBadge ?> fs-2 fw-semibold"><?= $statusText ?></span>
+                                </td>
+                                <td class="text-end pe-3" onclick="event.stopPropagation();">
+                                    <div class="dropdown dropstart d-inline-block">
+                                        <button class="btn btn-link text-muted p-1 d-inline-block border-0 shadow-none text-decoration-none" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-bs-popper-config='{"strategy":"fixed"}' title="Acciones" aria-label="Acciones">
+                                            <i class="ti ti-dots-vertical fs-6"></i>
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                                             <li>
-                                                <a class="dropdown-item d-flex align-items-center gap-2 text-body" href="<?= site_url('orders/show/' . $order['ot_id']) ?>">
-                                                    <i class="ti ti-eye fs-4"></i> Ver Detalle
+                                                <a class="dropdown-item d-flex align-items-center gap-2" href="<?= site_url('orders/show/' . $order['ot_id']) ?>">
+                                                    <i class="ti ti-eye fs-5"></i> Ver detalle
                                                 </a>
                                             </li>
                                             <li>
-                                                <a class="dropdown-item d-flex align-items-center gap-2 text-body" href="<?= site_url('orders/edit/' . $order['ot_id']) ?>">
-                                                    <i class="ti ti-pencil fs-4"></i> Editar
+                                                <a class="dropdown-item d-flex align-items-center gap-2" href="<?= site_url('orders/edit/' . $order['ot_id']) ?>">
+                                                    <i class="ti ti-pencil fs-5"></i> Editar
                                                 </a>
                                             </li>
                                         </ul>
@@ -206,17 +179,82 @@
                                 </td>
                             </tr>
                             <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-                <?php if(isset($pager)): ?>
-                    <div class="mt-4 d-flex justify-content-center">
-                        <?= $pager->links() ?>
-                    </div>
-                <?php endif; ?>
-                <?php endif; ?>
-                </div>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
             </div>
+
+            <!-- Vista Móvil (Tarjetas) -->
+            <div class="d-block d-md-none" id="orders-cards">
+                <?php if (empty($orders)): ?>
+                    <div class="text-center py-4 text-muted">
+                        <i class="ti ti-briefcase d-block mb-2 text-muted opacity-75 fs-2-5rem"></i>
+                        <span><?= !empty($search) ? 'No se encontraron órdenes para tu búsqueda.' : 'No se encontraron órdenes de trabajo.' ?></span>
+                    </div>
+                <?php else: ?>
+                    <?php foreach ($orders as $order):
+                        $logoFile    = \App\Libraries\OrderCatalog::operatorLogoFile($order['ot_operadora'] ?? null);
+                        $statusInfo  = \App\Libraries\OrderCatalog::statusInfo($order['ot_estado'] ?? null);
+                        $statusBadge = $statusInfo['badge'];
+                        $statusText  = $statusInfo['label'];
+                    ?>
+                    <article class="card border shadow-sm mb-3 mobile-card-item order-mobile-card cursor-pointer" onclick="window.location='<?= site_url('orders/show/' . $order['ot_id']) ?>'">
+                        <div class="card-body p-3">
+                            <div class="d-flex align-items-start justify-content-between gap-2">
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <?php if ($logoFile): ?>
+                                            <img src="<?= base_url('assets/images/operators/' . $logoFile) ?>" alt="<?= esc($order['ot_operadora']) ?>" class="operator-icon-sm">
+                                        <?php endif; ?>
+                                        <span class="fw-semibold text-body"><?= esc($order['ot_numero']) ?></span>
+                                    </div>
+                                    <div class="text-muted small text-truncate"><?= esc($order['ot_cliente']) ?></div>
+                                    <?php if (auth()->user()->can('orders.view_all')): ?>
+                                        <div class="text-muted text-xs mt-1">
+                                            <i class="ti ti-user me-1"></i><?= esc($order['username'] ?? 'Sistema') ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="d-flex align-items-center gap-1 flex-shrink-0" onclick="event.stopPropagation();">
+                                    <div class="dropdown dropstart">
+                                        <button type="button" class="btn btn-link text-muted p-1 d-inline-flex align-items-center justify-content-center border-0 shadow-none text-decoration-none" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Acciones">
+                                            <i class="ti ti-dots-vertical fs-6"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                            <li>
+                                                <a class="dropdown-item d-flex align-items-center gap-2" href="<?= site_url('orders/show/' . $order['ot_id']) ?>">
+                                                    <i class="ti ti-eye fs-5"></i> Ver detalle
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item d-flex align-items-center gap-2" href="<?= site_url('orders/edit/' . $order['ot_id']) ?>">
+                                                    <i class="ti ti-pencil fs-5"></i> Editar
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 order-mobile-footer">
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-2 fw-semibold"><?= esc($order['ot_tipo']) ?></span>
+                                    <span class="badge <?= $statusBadge ?> fs-2 fw-semibold"><?= $statusText ?></span>
+                                </div>
+                                <span class="text-muted small d-inline-flex align-items-center gap-1 text-nowrap">
+                                    <i class="ti ti-calendar fs-4"></i>
+                                    <span><?= esc(date('d/m/Y', strtotime($order['ot_fecha']))) ?></span>
+                                </span>
+                            </div>
+                        </div>
+                    </article>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+
+            <?php if (isset($pager) && $pager->getPageCount() > 1): ?>
+                <?= $pager->links() ?>
+            <?php endif; ?>
         </div>
     </div>
 </div>
@@ -225,21 +263,9 @@
 document.addEventListener('DOMContentLoaded', function() {
     const searchInput = document.getElementById('search-orders');
     const filterSelects = document.querySelectorAll('.filter-select, .filter-input');
-    const form = searchInput.closest('form');
+    const form = document.getElementById('ordersFilterForm');
     const container = document.getElementById('orders-list-container');
     let debounceTimer;
-    
-    // Initialize separate Bootstrap Datepickers
-    if ($.fn.datepicker) {
-        $('.filter-datepicker').datepicker({
-            format: 'dd/mm/yyyy',
-            language: 'es',
-            autoclose: true,
-            todayHighlight: true
-        }).on('changeDate', function() {
-            performSearch();
-        });
-    }
 
     form.addEventListener('submit', function(e) {
         e.preventDefault();
@@ -248,15 +274,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
     searchInput.addEventListener('input', function() {
         clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
-            performSearch();
-        }, 400); // 400ms delay for AJAX request
+        debounceTimer = setTimeout(performSearch, 350);
     });
-    
-    filterSelects.forEach(select => {
-        select.addEventListener('change', function() {
-            performSearch();
-        });
+
+    filterSelects.forEach(function(el) {
+        el.addEventListener('change', performSearch);
     });
 
     function performSearch() {
@@ -269,40 +291,32 @@ document.addEventListener('DOMContentLoaded', function() {
         const fechaHasta = document.getElementById('filter-fecha-hasta').value;
         const usuarioEl = document.getElementById('filter-usuario');
         const usuario = usuarioEl ? usuarioEl.value : '';
-        
-        const url = new URL(form.action);
-        
-        if (query.trim() !== '') url.searchParams.set('search', query);
-        else url.searchParams.delete('search');
-        
-        if (operadora !== '') url.searchParams.set('operadora', operadora);
-        else url.searchParams.delete('operadora');
-        
-        if (estado !== '') url.searchParams.set('estado', estado);
-        else url.searchParams.delete('estado');
-        
-        if (tipo !== '') url.searchParams.set('tipo', tipo);
-        else url.searchParams.delete('tipo');
-        
-        if (imputada !== '') url.searchParams.set('imputada', imputada);
-        else url.searchParams.delete('imputada');
-        
-        if (fechaDesde !== '') url.searchParams.set('fecha_desde', fechaDesde);
-        else url.searchParams.delete('fecha_desde');
-        
-        if (fechaHasta !== '') url.searchParams.set('fecha_hasta', fechaHasta);
-        else url.searchParams.delete('fecha_hasta');
 
-        if (usuario !== '') url.searchParams.set('usuario', usuario);
-        else url.searchParams.delete('usuario');
+        const url = new URL(form.action);
+        const params = {
+            search: query.trim(),
+            operadora: operadora,
+            estado: estado,
+            tipo: tipo,
+            imputada: imputada,
+            fecha_desde: fechaDesde,
+            fecha_hasta: fechaHasta,
+            usuario: usuario
+        };
+
+        Object.keys(params).forEach(function(key) {
+            if (params[key] !== '') {
+                url.searchParams.set(key, params[key]);
+            } else {
+                url.searchParams.delete(key);
+            }
+        });
 
         container.style.opacity = '0.5';
         container.style.pointerEvents = 'none';
 
         fetch(url.toString(), {
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
-            }
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
         })
         .then(response => response.text())
         .then(html => {
@@ -312,8 +326,6 @@ document.addEventListener('DOMContentLoaded', function() {
             if (newContainer) {
                 container.innerHTML = newContainer.innerHTML;
             }
-            
-            // Actualizar la URL de la página sin recargar
             window.history.replaceState({}, '', url.toString());
         })
         .catch(err => console.error('Error en búsqueda AJAX:', err))

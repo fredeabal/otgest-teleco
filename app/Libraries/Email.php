@@ -5,47 +5,28 @@ namespace App\Libraries;
 class Email extends \CodeIgniter\Email\Email
 {
     /**
-     * Asegura que el puerto SMTP siempre sea de tipo entero para evitar TypeErrors.
+     * Inicializa el transporte de correo aplicando los ajustes SMTP de BD
+     * sin pisar nunca una configuración explícita pasada por array (p.ej. smtpTest).
      */
     public function initialize($config = null)
     {
-        $settings = service('settings');
-        
-        // Si hay un host SMTP en los ajustes, forzamos usar esos datos globalmente
-        $smtpHost = $settings->get('Email.SMTPHost');
-        if (!empty($smtpHost)) {
-            $decryptedPass = '';
-            $encryptedPass = $settings->get('Email.SMTPPass');
-            if (!empty($encryptedPass)) {
-                try {
-                    $encrypter = \Config\Services::encrypter();
-                    $decryptedPass = $encrypter->decrypt(base64_decode($encryptedPass));
-                } catch (\Exception $e) {
-                    log_message('error', 'Error desencriptando SMTP pass global: ' . $e->getMessage());
-                }
+        $mailer = new SmtpMailer();
+
+        if (is_array($config)) {
+            $resolved = $mailer->resolveConfig($config);
+            if (!empty($resolved)) {
+                $config = array_merge($resolved, $config);
             }
-
-            $dbConfig = [
-                'protocol'   => 'smtp',
-                'SMTPHost'   => $smtpHost,
-                'SMTPUser'   => $settings->get('Email.SMTPUser'),
-                'SMTPPass'   => $decryptedPass,
-                'SMTPPort'   => (int) $settings->get('Email.SMTPPort'),
-                'SMTPCrypto' => $settings->get('Email.SMTPCrypto') ?: 'tls',
-                'mailType'   => $settings->get('Email.mailType') ?: 'html',
-                'charset'    => 'utf-8',
-                'newline'    => "\r\n",
-            ];
-
-            // Mezclar configuración original con la de la BD
-            if (is_array($config)) {
-                $config = array_merge($config, $dbConfig);
-            } elseif (is_object($config)) {
-                foreach ($dbConfig as $k => $v) {
-                    $config->{$k} = $v;
+        } else {
+            $dbConfig = $mailer->resolveConfig();
+            if (!empty($dbConfig)) {
+                if (is_object($config)) {
+                    foreach ($dbConfig as $k => $v) {
+                        $config->{$k} = $v;
+                    }
+                } else {
+                    $config = $dbConfig;
                 }
-            } else {
-                $config = $dbConfig;
             }
         }
 
@@ -58,12 +39,10 @@ class Email extends \CodeIgniter\Email\Email
         parent::initialize($config);
 
         $this->SMTPPort = (int) $this->SMTPPort;
-        
-        // Aplicar From email y name si están definidos en la BD
-        $fromEmail = $settings->get('Email.fromEmail');
-        $fromName  = $settings->get('Email.fromName');
-        if (!empty($fromEmail)) {
-            $this->setFrom($fromEmail, $fromName ?: '');
+
+        $sender = $mailer->resolveSender();
+        if (!empty($sender['email'])) {
+            $this->setFrom($sender['email'], $sender['name']);
         }
 
         return $this;

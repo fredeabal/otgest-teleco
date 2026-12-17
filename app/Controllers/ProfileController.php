@@ -42,42 +42,31 @@ class ProfileController extends BaseController
             return redirect()->to(base_url('login'))->with('error', 'Sesión expirada.');
         }
 
-        // El campo 'email' usa validación especial de Shield si queremos usar email_is_unique
-        // o manual a auth_identities
+        $manager = new \App\Libraries\UserAccountManager();
+
         $rules = [
             'username' => [
-                'rules' => "required|min_length[3]|max_length[30]|is_unique[users.username,id,{$user->id}]",
+                'rules'  => "required|min_length[3]|max_length[30]|is_unique[users.username,id,{$user->id}]",
                 'errors' => [
-                    'is_unique' => 'El nombre de usuario ya está en uso.'
-                ]
+                    'is_unique' => 'El nombre de usuario ya está en uso.',
+                ],
             ],
-            'name'     => 'permit_empty|max_length[100]',
-            'email'    => [
-                'rules' => "required|valid_email|is_unique[auth_identities.secret,user_id,{$user->id}]",
+            'name'  => 'permit_empty|max_length[100]',
+            'email' => $manager->emailRule((int) $user->id),
+            'phone' => $manager->phoneRule(),
+            'theme' => [
+                'label'  => 'tema',
+                'rules'  => 'permit_empty|in_list[light,dark,system]',
                 'errors' => [
-                    'is_unique' => 'El correo electrónico ya está en uso.'
-                ]
-            ],
-            'phone'    => [
-                'label' => 'teléfono', 
-                'rules' => 'permit_empty|max_length[20]|regex_match[/^\+[0-9 \-\.]{7,20}$/]',
-                'errors' => [
-                    'regex_match' => 'El teléfono debe incluir el código de país (ej: +34 o +58).'
-                ]
-            ],
-            'theme'    => [
-                'label' => 'tema',
-                'rules' => 'permit_empty|in_list[light,dark,system]',
-                'errors' => [
-                    'in_list' => 'El tema seleccionado no es válido.'
-                ]
+                    'in_list' => 'El tema seleccionado no es válido.',
+                ],
             ],
         ];
 
         // Si se va a cambiar la contraseña
         $password = $this->request->getPost('password');
         if (!empty($password)) {
-            $rules['password'] = 'required|min_length[8]';
+            $rules['password']         = 'required|min_length[8]';
             $rules['password_confirm'] = 'required|matches[password]';
         }
 
@@ -85,8 +74,7 @@ class ProfileController extends BaseController
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
-        $selectedTheme = $this->request->getPost('theme');
-        $theme = in_array($selectedTheme, ['light', 'dark', 'system'], true) ? $selectedTheme : 'system';
+        $theme = $manager->normalizeTheme($this->request->getPost('theme'));
 
         // Llenar datos base
         $fillData = [
@@ -106,36 +94,13 @@ class ProfileController extends BaseController
         // Gestión de la foto de perfil
         $img = $this->request->getFile('profile_pic');
         if ($img && $img->isValid() && !$img->hasMoved()) {
-            $validationRule = [
-                'profile_pic' => [
-                    'label' => 'Foto de Perfil',
-                    'rules' => [
-                        'uploaded[profile_pic]',
-                        'is_image[profile_pic]',
-                        'mime_in[profile_pic,image/jpg,image/jpeg,image/gif,image/png,image/webp]',
-                        'max_size[profile_pic,2048]',
-                    ],
-                ],
-            ];
-
-            if ($this->validate($validationRule)) {
+            if ($this->validate($manager->avatarValidationRules())) {
                 $newName = $img->getRandomName();
-                $uploadDir = FCPATH . 'uploads/profile/';
-                
-                if (!is_dir($uploadDir)) {
-                    mkdir($uploadDir, 0755, true);
-                }
-                
-                $img->move($uploadDir, $newName);
-                
-                // Borrar foto antigua si existe
-                if (!empty($user->profile_pic)) {
-                    $oldPath = $uploadDir . $user->profile_pic;
-                    if (file_exists($oldPath)) {
-                        unlink($oldPath);
-                    }
-                }
+                $manager->ensureAvatarDir();
+                $img->move($manager->getAvatarDir(), $newName);
 
+                // Borrar foto antigua si existe
+                $manager->deleteAvatarFile($user->profile_pic ?? null);
                 $user->profile_pic = $newName;
             } else {
                 return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());

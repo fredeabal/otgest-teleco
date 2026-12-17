@@ -126,14 +126,7 @@
             <td><?= esc($tecnicoNombre) ?></td>
             <td class="info-title" style="text-align: right;">Periodo:</td>
             <td style="text-align: right;">
-                <?php
-                $meses = [
-                    '01' => 'Enero', '02' => 'Febrero', '03' => 'Marzo', '04' => 'Abril',
-                    '05' => 'Mayo', '06' => 'Junio', '07' => 'Julio', '08' => 'Agosto',
-                    '09' => 'Septiembre', '10' => 'Octubre', '11' => 'Noviembre', '12' => 'Diciembre'
-                ];
-                echo ($meses[$mes] ?? $mes) . ' de ' . $year;
-                ?>
+                <?= esc(\App\Libraries\OrderCatalog::monthName((string) $mes)) . ' de ' . esc($year) ?>
             </td>
         </tr>
         <tr>

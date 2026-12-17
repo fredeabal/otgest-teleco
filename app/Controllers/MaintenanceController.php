@@ -114,7 +114,16 @@ class MaintenanceController extends BaseController
         $file = $this->request->getFile('backup_file');
 
         if (!$file || !$file->isValid()) {
-            return redirect()->back()->with('error', 'Por favor, selecciona un archivo de respaldo válido.');
+            $maxUpload = ini_get('upload_max_filesize');
+            $maxPost   = ini_get('post_max_size');
+            if ($file && in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+                return redirect()->back()->with(
+                    'error',
+                    "El archivo supera el límite de subida de PHP (upload_max_filesize={$maxUpload}, post_max_size={$maxPost}). Aumenta estos valores en php.ini."
+                );
+            }
+            $reason = $file ? $file->getErrorString() : "posiblemente supera post_max_size={$maxPost}";
+            return redirect()->back()->with('error', "No se pudo subir el archivo de respaldo ({$reason}).");
         }
 
         $tempPath = $file->getRealPath();

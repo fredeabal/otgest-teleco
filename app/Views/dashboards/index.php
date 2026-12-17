@@ -1,55 +1,63 @@
 <!-- =====================================================================
-     CABECERA Y BREADCRUMB (NAVEGACIÓN)
+     PANEL DE USUARIO (Estilo PACSLine / Modernize)
      ===================================================================== -->
-<div class="card border shadow-none position-relative overflow-hidden mb-4">
-  <div class="card-body px-4 py-3">
-    <div class="row align-items-center">
-      <div class="col-sm-6 col-12 mb-3 mb-sm-0">
-        <h4 class="fw-semibold mb-8">Panel de Usuario</h4>
-        <nav aria-label="breadcrumb">
-          <ol class="breadcrumb">
-            <li class="breadcrumb-item">
-              <a class="text-muted text-decoration-none" href="<?= base_url() ?>">Inicio</a>
-            </li>
-            <li class="breadcrumb-item" aria-current="page">Dashboard</li>
-          </ol>
-        </nav>
+<div class="card mb-4">
+  <div class="card-header bg-primary-subtle d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <h5 class="mb-0 text-primary fw-semibold">Panel de usuario</h5>
+    <form method="get" action="<?= base_url('dashboard') ?>" id="dashboardFilterForm" class="d-flex flex-wrap align-items-center gap-2" autocomplete="off">
+      <div class="input-group input-group-sm flex-nowrap">
+        <div class="flex-grow-1 min-w-0 max-w-180px">
+          <select name="filter" id="dashboard-filter" class="form-select form-select-sm">
+            <option value="total" <?= ($currentFilter ?? '') === 'total' ? 'selected' : '' ?>>Histórico (Todo)</option>
+            <option value="12months" <?= ($currentFilter ?? '') === '12months' ? 'selected' : '' ?>>12 Meses</option>
+            <option value="day" <?= ($currentFilter ?? '') === 'day' ? 'selected' : '' ?>>Hoy</option>
+            <option value="month" <?= ($currentFilter ?? 'month') === 'month' ? 'selected' : '' ?>>Este Mes</option>
+            <option value="year" <?= ($currentFilter ?? '') === 'year' ? 'selected' : '' ?>>Este Año</option>
+            <option value="custom" <?= ($currentFilter ?? '') === 'custom' ? 'selected' : '' ?>>Personalizado</option>
+          </select>
+        </div>
+        <input type="text" name="start_date" id="start_date" class="form-control datepicker-input custom-date-input w-120px <?= ($currentFilter ?? '') === 'custom' ? '' : 'd-none' ?>" placeholder="Inicio" value="<?= esc($startDate ?? '') ?>">
+        <input type="text" name="end_date" id="end_date" class="form-control datepicker-input custom-date-input w-120px <?= ($currentFilter ?? '') === 'custom' ? '' : 'd-none' ?>" placeholder="Fin" value="<?= esc($endDate ?? '') ?>">
+        <button type="submit" formaction="<?= site_url('dashboard/export') ?>" class="btn btn-sm btn-outline-primary" data-no-spinner="1" title="Exportar a Excel (CSV)">
+          <i class="ti ti-file-spreadsheet fs-4"></i>
+        </button>
       </div>
-      <div class="col-sm-6 col-12 d-flex justify-content-sm-end align-items-center">
-        <form method="get" action="<?= base_url('dashboard') ?>" id="dashboardFilterForm" autocomplete="off">
-          <div class="input-group input-group-sm">
-            <select name="filter" class="form-select" onchange="toggleCustomDates(this.value)" style="max-width: 180px;">
-              <option value="total" <?= ($currentFilter ?? '') === 'total' ? 'selected' : '' ?>>Histórico (Todo)</option>
-              <option value="12months" <?= ($currentFilter ?? '') === '12months' ? 'selected' : '' ?>>12 Meses</option>
-              <option value="day" <?= ($currentFilter ?? '') === 'day' ? 'selected' : '' ?>>Hoy</option>
-              <option value="month" <?= ($currentFilter ?? 'month') === 'month' ? 'selected' : '' ?>>Este Mes</option>
-              <option value="year" <?= ($currentFilter ?? '') === 'year' ? 'selected' : '' ?>>Este Año</option>
-              <option value="custom" <?= ($currentFilter ?? '') === 'custom' ? 'selected' : '' ?>>Personalizado</option>
-            </select>
-            
-            <input type="text" name="start_date" id="start_date" class="form-control mydatepicker custom-date-input" placeholder="Inicio" value="<?= esc($startDate ?? '') ?>" style="display: <?= ($currentFilter ?? '') === 'custom' ? 'block' : 'none' ?> !important; max-width: 120px;">
-            <input type="text" name="end_date" id="end_date" class="form-control mydatepicker custom-date-input" placeholder="Fin" value="<?= esc($endDate ?? '') ?>" style="display: <?= ($currentFilter ?? '') === 'custom' ? 'block' : 'none' ?> !important; max-width: 120px;">
-            
-            <button type="submit" class="btn btn-primary" title="Filtrar"><i class="ti ti-filter"></i></button>
-            <button type="submit" formaction="<?= site_url('dashboard/export') ?>" class="btn btn-outline-primary" title="Exportar a Excel (CSV)"><i class="ti ti-file-spreadsheet"></i></button>
-          </div>
-        </form>
-      </div>
-    </div>
+    </form>
   </div>
-</div>
+  <div class="card-body">
 
 <script>
-function toggleCustomDates(val) {
-    const inputs = document.querySelectorAll('.custom-date-input');
-    inputs.forEach(input => {
-        if(val === 'custom') {
-            input.style.setProperty('display', 'block', 'important');
-        } else {
-            input.style.setProperty('display', 'none', 'important');
+document.addEventListener("DOMContentLoaded", function() {
+    const filterSelect = document.getElementById('dashboard-filter');
+    const form = document.getElementById('dashboardFilterForm');
+    const startInput = document.getElementById('start_date');
+    const endInput = document.getElementById('end_date');
+
+    function toggleCustomDates(val) {
+        const isCustom = val === 'custom';
+        startInput.classList.toggle('d-none', !isCustom);
+        endInput.classList.toggle('d-none', !isCustom);
+        if (!isCustom) {
+            form.submit();
+        }
+    }
+
+    if (filterSelect) {
+        filterSelect.addEventListener('change', function() {
+            toggleCustomDates(this.value);
+        });
+    }
+
+    [startInput, endInput].forEach(function(inp) {
+        if (inp) {
+            inp.addEventListener('change', function() {
+                if (filterSelect.value === 'custom' && startInput.value && endInput.value) {
+                    form.submit();
+                }
+            });
         }
     });
-}
+});
 </script>
 
 <!-- =====================================================================
@@ -143,35 +151,35 @@ function toggleCustomDates(val) {
             <i class="ti ti-box dashboard-card-icon text-white"></i>
         </div>
     </div>
+    </div>
+  </div>
 </div>
 
 <!-- =====================================================================
      GRÁFICO ESTADÍSTICO
      ===================================================================== -->
-<div class="row mt-2">
-    <div class="col-12">
-        <div class="card border shadow-none">
-            <div class="card-body p-4">
-                <?php
-                  $titles = [
-                      'day' => 'Estadísticas (Hoy)',
-                      'month' => 'Estadísticas (Este Mes)',
-                      'year' => 'Estadísticas (Este Año)',
-                      'custom' => 'Estadísticas (Periodo Personalizado)',
-                      '12months' => 'Estadísticas (Últimos 12 meses)',
-                      'total' => 'Estadísticas Globales (Histórico)'
-                  ];
-                  $chartTitle = $titles[$currentFilter ?? 'month'] ?? 'Estadísticas Globales';
-                ?>
-                <h5 class="card-title fw-semibold mb-4"><?= esc($chartTitle) ?></h5>
-                <div id="stats-chart"></div>
-            </div>
-        </div>
+<?php
+  $titles = [
+      'day' => 'Estadísticas (Hoy)',
+      'month' => 'Estadísticas (Este Mes)',
+      'year' => 'Estadísticas (Este Año)',
+      'custom' => 'Estadísticas (Periodo Personalizado)',
+      '12months' => 'Estadísticas (Últimos 12 meses)',
+      'total' => 'Estadísticas Globales (Histórico)'
+  ];
+  $chartTitle = $titles[$currentFilter ?? 'month'] ?? 'Estadísticas Globales';
+?>
+<div class="card">
+    <div class="card-header bg-primary-subtle d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 text-primary fw-semibold"><?= esc($chartTitle) ?></h5>
+    </div>
+    <div class="card-body">
+        <div id="stats-chart"></div>
     </div>
 </div>
 
-<!-- Importar ApexCharts -->
-<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<!-- Importar ApexCharts (local) -->
+<script src="<?= base_url('assets/libs/apexcharts/dist/apexcharts.min.js') ?>"></script>
 
 <script>
 document.addEventListener("DOMContentLoaded", function() {
@@ -201,7 +209,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 speed: 800
             }
         },
-        colors: ['#7267EF'],
+        colors: ['#5d87ff'],
         dataLabels: {
             enabled: false
         },
@@ -221,7 +229,7 @@ document.addEventListener("DOMContentLoaded", function() {
         markers: {
             size: 5,
             colors: ["#fff"],
-            strokeColors: "#7267EF",
+            strokeColors: "#5d87ff",
             strokeWidth: 2,
             hover: { size: 7 }
         },

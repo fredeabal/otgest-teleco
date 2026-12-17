@@ -2,18 +2,15 @@
 
 namespace App\Controllers;
 
-use App\Models\ImageModel;
-use App\Models\OrderModel;
+use App\Libraries\OrderLifecycle;
 
 class ImageController extends BaseController
 {
-    protected $imageModel;
-    protected $orderModel;
+    protected OrderLifecycle $orderLifecycle;
 
     public function __construct()
     {
-        $this->imageModel = new ImageModel();
-        $this->orderModel = new OrderModel();
+        $this->orderLifecycle = new OrderLifecycle();
     }
 
     // ---------------------------------------------------------------------
@@ -22,15 +19,19 @@ class ImageController extends BaseController
     public function store()
     {
         $orderId = $this->request->getPost('ot_id');
-        $order = $this->orderModel->find($orderId);
+        $lookup  = $this->orderLifecycle->findAuthorizedOrder($orderId !== null ? (int) $orderId : null, auth()->user());
 
-        if (!$order) {
-            if ($this->request->isAJAX()) return $this->response->setStatusCode(404)->setJSON(['error' => 'Orden no encontrada']);
+        if ($lookup['status'] === 'not_found') {
+            if ($this->request->isAJAX()) {
+                return $this->response->setStatusCode(404)->setJSON(['error' => 'Orden no encontrada']);
+            }
             return redirect()->back()->with('error', 'Orden no encontrada');
         }
 
-        if (!auth()->user()->can('orders.view_all') && $order['ot_usr'] != auth()->user()->id) {
-            if ($this->request->isAJAX()) return $this->response->setStatusCode(403)->setJSON(['error' => 'Sin permisos']);
+        if ($lookup['status'] === 'forbidden') {
+            if ($this->request->isAJAX()) {
+                return $this->response->setStatusCode(403)->setJSON(['error' => 'Sin permisos']);
+            }
             return redirect()->back()->with('error', 'Sin permisos para subir adjuntos a esta orden');
         }
 
@@ -64,12 +65,9 @@ class ImageController extends BaseController
 
         if ($file && $file->isValid() && !$file->hasMoved()) {
             $newName = $file->getRandomName();
-            $file->move(FCPATH . 'uploads/orders', $newName);
+            $file->move($this->orderLifecycle->getUploadsDir(), $newName);
 
-            $this->imageModel->insert([
-                'img_nombre' => $newName,
-                'img_ot_id'  => $orderId
-            ]);
+            $this->orderLifecycle->registerEvidence((int) $orderId, $newName);
 
             if ($this->request->isAJAX()) {
                 return $this->response->setJSON(['status' => 'success', 'filename' => $newName]);
@@ -88,25 +86,17 @@ class ImageController extends BaseController
     // ---------------------------------------------------------------------
     public function delete($id = null)
     {
-        $image = $this->imageModel->find($id);
+        $result = $this->orderLifecycle->deleteEvidence($id !== null ? (int) $id : null, auth()->user());
 
-        if (!$image) {
+        if ($result['status'] === 'not_found') {
             return redirect()->back()->with('error', 'Imagen no encontrada');
         }
 
-        $order = $this->orderModel->find($image['img_ot_id']);
-
-        if (!auth()->user()->can('orders.view_all') && $order['ot_usr'] != auth()->user()->id) {
+        if ($result['status'] === 'forbidden') {
             return redirect()->back()->with('error', 'Sin permisos para eliminar esta imagen');
         }
 
-        $filePath = FCPATH . 'uploads/orders/' . $image['img_nombre'];
-        
-        if (file_exists($filePath)) {
-            unlink($filePath);
-        }
-
-        if ($this->imageModel->delete($id)) {
+        if ($result['status'] === 'ok') {
             return redirect()->back()->with('message', 'Imagen eliminada correctamente');
         }
 

@@ -1,39 +1,58 @@
-<?php $pager->setSurroundCount(2); ?>
+<?php
+/** @var \CodeIgniter\Pager\PagerRenderer $pager */
+$pager->setSurroundCount(0);
+$hasPrev     = $pager->hasPreviousPage();
+$hasNext     = $pager->hasNextPage();
+$currentPage = $pager->getCurrentPageNumber();
+$totalPages  = $pager->getPageCount();
+?>
 
-<nav aria-label="Paginación de usuarios">
-    <ul class="pagination pagination-sm mb-0 gap-1">
-        <?php if ($pager->hasPreviousPage()) : ?>
-            <li class="page-item">
-                <a class="page-link rounded-circle d-flex align-items-center justify-content-center" href="<?= $pager->getFirst() ?>" aria-label="Primera">
-                    <i class="ti ti-chevrons-left fs-5"></i>
-                </a>
-            </li>
-            <li class="page-item">
-                <a class="page-link rounded-circle d-flex align-items-center justify-content-center" href="<?= $pager->getPreviousPage() ?>" aria-label="Anterior">
-                    <i class="ti ti-chevron-left fs-5"></i>
-                </a>
-            </li>
-        <?php endif ?>
+<div class="d-flex flex-column align-items-center gap-2 mt-3">
+    <nav aria-label="Navegación de páginas">
+        <ul class="pagination pagination-sm justify-content-center mb-0">
+            <?php if ($hasPrev): ?>
+                <li class="page-item">
+                    <a class="page-link" href="<?= $pager->getFirst() ?>" aria-label="Primera página" title="Primera página">
+                        <i class="ti ti-chevrons-left fs-4"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="<?= $pager->getPreviousPage() ?>" aria-label="Anterior" title="Anterior">
+                        <i class="ti ti-chevron-left fs-4"></i>
+                    </a>
+                </li>
+            <?php else: ?>
+                <li class="page-item disabled">
+                    <span class="page-link" aria-hidden="true"><i class="ti ti-chevrons-left fs-4"></i></span>
+                </li>
+                <li class="page-item disabled">
+                    <span class="page-link" aria-hidden="true"><i class="ti ti-chevron-left fs-4"></i></span>
+                </li>
+            <?php endif ?>
 
-        <?php foreach ($pager->links() as $link) : ?>
-            <li class="page-item <?= $link['active'] ? 'active' : '' ?>">
-                <a class="page-link rounded-circle d-flex align-items-center justify-content-center" href="<?= $link['uri'] ?>">
-                    <?= $link['title'] ?>
-                </a>
-            </li>
-        <?php endforeach ?>
+            <?php if ($hasNext): ?>
+                <li class="page-item">
+                    <a class="page-link" href="<?= $pager->getNextPage() ?>" aria-label="Siguiente" title="Siguiente">
+                        <i class="ti ti-chevron-right fs-4"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="<?= $pager->getLast() ?>" aria-label="Última página" title="Última página">
+                        <i class="ti ti-chevrons-right fs-4"></i>
+                    </a>
+                </li>
+            <?php else: ?>
+                <li class="page-item disabled">
+                    <span class="page-link" aria-hidden="true"><i class="ti ti-chevron-right fs-4"></i></span>
+                </li>
+                <li class="page-item disabled">
+                    <span class="page-link" aria-hidden="true"><i class="ti ti-chevrons-right fs-4"></i></span>
+                </li>
+            <?php endif ?>
+        </ul>
+    </nav>
 
-        <?php if ($pager->hasNextPage()) : ?>
-            <li class="page-item">
-                <a class="page-link rounded-circle d-flex align-items-center justify-content-center" href="<?= $pager->getNextPage() ?>" aria-label="Siguiente">
-                    <i class="ti ti-chevron-right fs-5"></i>
-                </a>
-            </li>
-            <li class="page-item">
-                <a class="page-link rounded-circle d-flex align-items-center justify-content-center" href="<?= $pager->getLast() ?>" aria-label="Última">
-                    <i class="ti ti-chevrons-right fs-5"></i>
-                </a>
-            </li>
-        <?php endif ?>
-    </ul>
-</nav>
+    <div class="text-muted small">
+        Página <?= $currentPage ?> de <?= number_format($totalPages) ?>
+    </div>
+</div>

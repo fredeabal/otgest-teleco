@@ -1,49 +1,18 @@
 <!-- =====================================================================
-     CABECERA Y BREADCRUMB (NAVEGACIÓN)
+     FORMULARIO DE EDICIÓN DE ORDEN (Estilo PACSLine / Modernize)
      ===================================================================== -->
-<div class="card border shadow-none position-relative overflow-hidden mb-4">
-  <div class="card-body px-4 py-3">
-    <div class="row align-items-center">
-      <div class="col-9">
-        <h4 class="fw-semibold mb-8">Editar Orden <?= htmlspecialchars($order['ot_numero']) ?></h4>
-        <nav aria-label="breadcrumb">
-          <ol class="breadcrumb">
-            <li class="breadcrumb-item">
-              <a class="text-muted text-decoration-none" href="<?= site_url() ?>">Inicio</a>
-            </li>
-            <li class="breadcrumb-item">
-              <a class="text-muted text-decoration-none" href="<?= site_url('orders') ?>">Órdenes</a>
-            </li>
-            <li class="breadcrumb-item" aria-current="page">Editar</li>
-          </ol>
-        </nav>
-      </div>
-      <div class="col-3 d-flex justify-content-end align-items-center">
-        <div class="ot-status-header">
-            <?php if($order['ot_estado'] == 1): ?>
-                <span class="text-success fw-normal d-flex align-items-center gap-1"><i class="ti ti-check"></i> <span class="d-none d-sm-inline text-uppercase">Finalizada</span></span>
-            <?php elseif($order['ot_estado'] == 2): ?>
-                <span class="text-danger fw-normal d-flex align-items-center gap-1"><i class="ti ti-alert-circle"></i> <span class="d-none d-sm-inline text-uppercase">Escalada</span></span>
-            <?php elseif($order['ot_estado'] == 3): ?>
-                <span class="text-danger fw-normal d-flex align-items-center gap-1"><i class="ti ti-alert-triangle"></i> <span class="d-none d-sm-inline text-uppercase">Incidencia</span></span>
-            <?php elseif($order['ot_estado'] == 4): ?>
-                <span class="text-danger fw-normal d-flex align-items-center gap-1"><i class="ti ti-ban"></i> <span class="d-none d-sm-inline text-uppercase">Anulada</span></span>
-            <?php else: ?>
-                <span class="text-warning fw-normal d-flex align-items-center gap-1"><i class="ti ti-clock"></i> <span class="d-none d-sm-inline text-uppercase">Pendiente</span></span>
-            <?php endif; ?>
+<div class="card">
+    <div class="card-header bg-primary-subtle d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <h5 class="mb-0 text-primary fw-semibold">Editar orden <?= esc($order['ot_numero']) ?></h5>
+            <?php $editStatus = \App\Libraries\OrderCatalog::statusInfo($order['ot_estado'] ?? null); ?>
+            <span class="badge <?= $editStatus['badge'] ?> fs-2 fw-semibold"><?= esc($editStatus['label']) ?></span>
         </div>
-      </div>
+        <a href="<?= site_url('orders') ?>" class="btn btn-sm btn-outline-primary">
+            <i class="ti ti-arrow-left me-1"></i>Volver
+        </a>
     </div>
-  </div>
-</div>
-
-<!-- =====================================================================
-     FORMULARIO DE EDICIÓN DE ORDEN
-     ===================================================================== -->
-<div class="row">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-body">
+    <div class="card-body">
                 <form action="<?= site_url('orders/update/' . $order['ot_id']) ?>" method="post" autocomplete="off" id="orderForm">
                     <?= csrf_field() ?>
                     <div class="row">
@@ -51,11 +20,8 @@
                             <label for="ot_operadora" class="form-label">Operadora</label>
                             <select class="form-select" id="ot_operadora" name="ot_operadora">
                                 <option value="">Seleccione...</option>
-                                <?php 
-                                    $operadoras = ['DIGI', 'FINETWORK', 'JAZZTEL', 'LOWI', 'MASMOVIL', 'MOVISTAR', 'O2', 'ORANGE', 'PEPEPHONE', 'R-CABLE', 'VIRGIN', 'VODAFONE', 'YOIGO'];
-                                    $selected_op = old('ot_operadora', $order['ot_operadora']);
-                                    foreach($operadoras as $op): 
-                                ?>
+                                <?php $selected_op = old('ot_operadora', $order['ot_operadora']); ?>
+                                <?php foreach (\App\Libraries\OrderCatalog::operators() as $op): ?>
                                     <option value="<?= $op ?>" <?= ($selected_op == $op) ? 'selected' : '' ?>><?= $op ?></option>
                                 <?php endforeach; ?>
                             </select>
@@ -68,20 +34,9 @@
                         <div class="col-md-4 mb-3">
                             <label for="ot_tipo" class="form-label">Tipo de Trabajo</label>
                             <select class="form-select" id="ot_tipo" name="ot_tipo">
-                                <?php 
-                                    $tipos = [
-                                        'INSTALACION' => 'Instalación', 
-                                        'AVERIA' => 'Avería', 
-                                        'MODIFICACION' => 'Modificación', 
-                                        'TRASLADO' => 'Traslado', 
-                                        'BAJA' => 'Baja', 
-                                        'AUDITORIA' => 'Auditoría', 
-                                        'PORTABILIDAD' => 'Portabilidad'
-                                    ];
-                                    $selected_tipo = old('ot_tipo', $order['ot_tipo']);
-                                    foreach($tipos as $val => $label): 
-                                ?>
-                                    <option value="<?= $val ?>" <?= ($selected_tipo == $val) ? 'selected' : '' ?>><?= $label ?></option>
+                                <?php $selected_tipo = old('ot_tipo', $order['ot_tipo']); ?>
+                                <?php foreach (\App\Libraries\OrderCatalog::workTypes() as $val => $label): ?>
+                                    <option value="<?= $val ?>" <?= ($selected_tipo == $val) ? 'selected' : '' ?>><?= esc($label) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
@@ -149,26 +104,42 @@
                             </div>
                         </div>
 
-                        <div class="col-md-4 mb-3">
-                            <label for="ot_precio" class="form-label">Importe (€)</label>
-                            <input type="number" step="0.01" min="0" class="form-control" id="ot_precio" name="ot_precio" value="<?= old('ot_precio', number_format($order['ot_precio'], 2, '.', '')) ?>">
+                        <?php if (!empty($canReassignTechnician)): ?>
+                        <div class="col-md-6 mb-3">
+                            <label for="ot_usr" class="form-label">Técnico asignado</label>
+                            <select class="form-select" id="ot_usr" name="ot_usr">
+                                <?php $selectedTech = (int) old('ot_usr', $order['ot_usr']); ?>
+                                <?php foreach ($users as $usr): ?>
+                                    <option value="<?= (int) $usr->id ?>" <?= $selectedTech === (int) $usr->id ? 'selected' : '' ?>>
+                                        <?= esc($usr->username) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
                         </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="ot_precio" class="form-label">Importe (€)</label>
+                            <input type="number" step="0.01" class="form-control" id="ot_precio" name="ot_precio" value="<?= old('ot_precio', number_format($order['ot_precio'], 2, '.', '')) ?>">
+                        </div>
+                        <?php else: ?>
+                        <div class="col-12 mb-3">
+                            <label for="ot_precio" class="form-label">Importe (€)</label>
+                            <input type="number" step="0.01" class="form-control" id="ot_precio" name="ot_precio" value="<?= old('ot_precio', number_format($order['ot_precio'], 2, '.', '')) ?>">
+                        </div>
+                        <?php endif; ?>
                     </div>
 
                     <div class="d-flex justify-content-center mt-4 gap-2 border-top pt-4">
-                        <a href="<?= site_url('orders') ?>" class="btn btn-outline-primary px-4">
-                            <i class="ti ti-arrow-left"></i><span class="d-none d-sm-inline ms-1">Volver</span>
+                        <a href="<?= site_url('orders') ?>" class="btn btn-sm btn-dark px-3">
+                            <i class="ti ti-x me-1"></i>Cancelar
                         </a>
-                        <button type="button" onclick="confirmarEliminacion(<?= $order['ot_id'] ?>)" class="btn btn-outline-primary px-4">
-                            <i class="ti ti-trash"></i><span class="d-none d-sm-inline ms-1">Eliminar</span>
+                        <button type="button" onclick="confirmarEliminacion(<?= (int) $order['ot_id'] ?>)" class="btn btn-sm btn-danger px-3">
+                            <i class="ti ti-trash me-1"></i>Eliminar
                         </button>
-                        <button type="submit" class="btn btn-primary px-4">
-                            <i class="ti ti-device-floppy"></i><span class="d-none d-sm-inline ms-1">Guardar</span>
+                        <button type="submit" class="btn btn-sm btn-primary px-3">
+                            <i class="ti ti-device-floppy me-1"></i>Guardar
                         </button>
                     </div>
                 </form>
-            </div>
-        </div>
     </div>
 </div>
 
@@ -182,7 +153,7 @@ function confirmarEliminacion(id) {
         reverseButtons: true,
         customClass: {
             confirmButton: 'btn btn-danger ms-2',
-            cancelButton: 'btn btn-outline-primary'
+            cancelButton: 'btn btn-dark'
         },
         buttonsStyling: false,
         confirmButtonText: 'Sí, eliminar',

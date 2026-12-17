@@ -1,167 +1,182 @@
 <!-- =====================================================================
-     CABECERA Y BREADCRUMB (NAVEGACIÓN)
+     LISTADO DE USUARIOS (Estilo PACSLine / Modernize)
      ===================================================================== -->
-<div class="card border shadow-none position-relative overflow-hidden mb-4">
-  <div class="card-body px-4 py-3">
-    <div class="row align-items-center">
-      <div class="col-12 col-md-8 text-center text-md-start">
-        <h4 class="fw-semibold mb-2 mb-md-8">Gestión de Usuarios</h4>
-        <nav aria-label="breadcrumb" class="d-flex justify-content-center justify-content-md-start">
-          <ol class="breadcrumb mb-0">
-            <li class="breadcrumb-item">
-              <a class="text-muted text-decoration-none" href="<?= site_url() ?>">Inicio</a>
-            </li>
-            <li class="breadcrumb-item" aria-current="page">Usuarios</li>
-          </ol>
-        </nav>
-      </div>
-      <div class="col-12 col-md-4 d-flex justify-content-center justify-content-md-end align-items-center mt-3 mt-md-0">
-        <a href="<?= site_url('users/create') ?>" class="btn btn-primary border-0 d-flex align-items-center gap-1">
-          <i class="ti ti-plus"></i>
-          <span>Nuevo Usuario</span>
+<div class="card">
+    <div class="card-header bg-primary-subtle d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 text-primary fw-semibold">Listado de usuarios</h5>
+        <a href="<?= site_url('users/create') ?>" class="btn btn-sm btn-primary" title="Nuevo usuario">
+            <i class="ti ti-user-plus fs-4"></i> <span class="d-none d-md-inline ms-1">Nuevo usuario</span>
         </a>
-      </div>
     </div>
-  </div>
-</div>
 
-<!-- =====================================================================
-     LISTADO DE USUARIOS Y BÚSQUEDA
-     ===================================================================== -->
-<div class="row">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-body">
-                <div class="d-flex flex-wrap justify-content-end align-items-center mb-4 gap-3">
-                    <div class="d-flex align-items-center gap-2 w-100 w-md-auto search-form-responsive ms-auto">
-                        <div class="position-relative w-100 search-box-container">
-                            <input type="text" id="search-users" class="form-control" placeholder="Buscar usuario...">
-                            <i class="ti ti-search search-icon text-muted"></i>
+    <div class="card-body">
+        <div class="input-group flex-nowrap mb-3">
+            <span class="input-group-text"><i class="ti ti-search"></i></span>
+            <input type="text" id="search-users" class="form-control table-search-input" data-target="#users-table" data-cards-target="#users-cards" placeholder="Buscar por nombre, correo o rol...">
+        </div>
+
+        <!-- Vista Escritorio -->
+        <div class="mb-4 border rounded-1 table-responsive d-none d-md-block">
+            <table class="table text-nowrap mb-0 align-middle table-hover" id="users-table">
+                <thead>
+                    <tr>
+                        <th>Usuario</th>
+                        <th>Correo</th>
+                        <th class="text-center">Rol</th>
+                        <th class="text-center">Estado</th>
+                        <th class="text-center">Último acceso</th>
+                        <th class="text-end pe-3">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($users)): ?>
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                <div class="py-3">
+                                    <i class="ti ti-users d-block mb-2 text-muted opacity-75 fs-2-5rem"></i>
+                                    <span><?= !empty($search) ? 'No se encontraron usuarios para tu búsqueda.' : 'No hay usuarios registrados en el sistema.' ?></span>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php else: ?>
+                        <?php foreach ($users as $user):
+                            $avatar = !empty($user->profile_pic)
+                                ? base_url('uploads/profile/' . esc($user->profile_pic))
+                                : base_url('assets/images/profile/user-default.png');
+                            $lastAccess = trim(($user->lastLoginDate ?? '') . ' ' . ($user->lastLoginTime ?? ''));
+                        ?>
+                        <tr onclick="window.location='<?= site_url('users/edit/' . $user->id) ?>'" class="cursor-pointer">
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <img src="<?= $avatar ?>" alt="Avatar" class="rounded-circle object-fit-cover flex-shrink-0 round-28" width="28" height="28" />
+                                    <strong class="fw-semibold text-body"><?= esc($user->username) ?></strong>
+                                </div>
+                            </td>
+                            <td class="text-muted"><?= esc($user->email) ?></td>
+                            <td class="text-center">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-2 fw-semibold"><?= esc($user->groupTitle) ?></span>
+                            </td>
+                            <td class="text-center">
+                                <?php if ($user->active): ?>
+                                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success round-28" title="Activo">
+                                        <i class="ti ti-check fs-5"></i>
+                                    </div>
+                                <?php else: ?>
+                                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-subtle text-danger round-28" title="Suspendido">
+                                        <i class="ti ti-x fs-5"></i>
+                                    </div>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-center text-muted small">
+                                <?= $lastAccess !== '' ? esc($lastAccess) : 'Sin acceso' ?>
+                            </td>
+                            <td class="text-end pe-3" onclick="event.stopPropagation();">
+                                <div class="dropdown dropstart d-inline-block">
+                                    <button class="btn btn-link text-muted p-1 d-inline-block border-0 shadow-none text-decoration-none" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-bs-popper-config='{"strategy":"fixed"}' title="Acciones" aria-label="Acciones">
+                                        <i class="ti ti-dots-vertical fs-6"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                        <li>
+                                            <a href="<?= site_url('users/edit/' . $user->id) ?>" class="dropdown-item d-flex align-items-center gap-2">
+                                                <i class="ti ti-pencil fs-5"></i> Editar
+                                            </a>
+                                        </li>
+                                        <?php if (auth()->user()->can('users.delete') || auth()->user()->inGroup('superadmin')): ?>
+                                        <li>
+                                            <form action="<?= site_url('users/delete/' . $user->id) ?>" method="post" data-confirm="¿Estás seguro de que deseas eliminar al usuario <?= esc($user->username) ?>?">
+                                                <?= csrf_field() ?>
+                                                <button type="submit" class="dropdown-item d-flex align-items-center gap-2 text-danger w-100 border-0 bg-transparent text-start">
+                                                    <i class="ti ti-trash fs-5"></i> Eliminar
+                                                </button>
+                                            </form>
+                                        </li>
+                                        <?php endif; ?>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Vista Móvil (Tarjetas) -->
+        <div class="d-block d-md-none" id="users-cards">
+            <?php if (empty($users)): ?>
+                <div class="text-center py-4 text-muted">
+                    <i class="ti ti-users d-block mb-2 text-muted opacity-75 fs-2-5rem"></i>
+                    <span><?= !empty($search) ? 'No se encontraron usuarios para tu búsqueda.' : 'No hay usuarios registrados en el sistema.' ?></span>
+                </div>
+            <?php else: ?>
+                <?php foreach ($users as $user):
+                    $avatar = !empty($user->profile_pic)
+                        ? base_url('uploads/profile/' . esc($user->profile_pic))
+                        : base_url('assets/images/profile/user-default.png');
+                    $lastAccess = trim(($user->lastLoginDate ?? '') . ' ' . ($user->lastLoginTime ?? ''));
+                ?>
+                <article class="card border shadow-sm mb-3 mobile-card-item user-mobile-card">
+                    <div class="card-body p-3">
+                        <div class="d-flex align-items-start justify-content-between gap-2">
+                            <div class="d-flex align-items-start min-w-0 flex-grow-1 user-mobile-identity">
+                                <img src="<?= $avatar ?>" class="rounded-circle object-fit-cover flex-shrink-0" width="38" height="38" alt="" aria-hidden="true" />
+                                <div class="min-w-0 flex-grow-1">
+                                    <a href="<?= site_url('users/edit/' . $user->id) ?>" class="user-mobile-card-link d-block fw-semibold text-body text-decoration-none lh-sm mb-1 user-mobile-name">
+                                        <?= esc($user->username) ?>
+                                    </a>
+                                    <span class="text-muted small d-block lh-sm user-mobile-email"><?= esc($user->email) ?></span>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                <?php if ($user->active): ?>
+                                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success flex-shrink-0 round-28" title="Activo" aria-label="Activo">
+                                        <i class="ti ti-check fs-5" aria-hidden="true"></i>
+                                    </div>
+                                <?php else: ?>
+                                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-subtle text-danger flex-shrink-0 round-28" title="Suspendido" aria-label="Suspendido">
+                                        <i class="ti ti-x fs-5" aria-hidden="true"></i>
+                                    </div>
+                                <?php endif; ?>
+                                <div class="dropdown dropstart">
+                                    <button type="button" class="btn btn-link text-muted p-0 d-inline-flex align-items-center justify-content-center border-0 shadow-none text-decoration-none user-mobile-action-btn" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Acciones">
+                                        <i class="ti ti-dots-vertical fs-6" aria-hidden="true"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                        <li>
+                                            <a href="<?= site_url('users/edit/' . $user->id) ?>" class="dropdown-item d-flex align-items-center gap-2">
+                                                <i class="ti ti-pencil fs-5"></i> Editar
+                                            </a>
+                                        </li>
+                                        <?php if (auth()->user()->can('users.delete') || auth()->user()->inGroup('superadmin')): ?>
+                                        <li>
+                                            <form action="<?= site_url('users/delete/' . $user->id) ?>" method="post" data-confirm="¿Estás seguro de que deseas eliminar al usuario <?= esc($user->username) ?>?">
+                                                <?= csrf_field() ?>
+                                                <button type="submit" class="dropdown-item d-flex align-items-center gap-2 text-danger w-100 border-0 bg-transparent text-start">
+                                                    <i class="ti ti-trash fs-5"></i> Eliminar
+                                                </button>
+                                            </form>
+                                        </li>
+                                        <?php endif; ?>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 user-mobile-footer">
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-2 fw-semibold"><?= esc($user->groupTitle) ?></span>
+                            <span class="text-muted small d-inline-flex align-items-center gap-1 text-nowrap">
+                                <i class="ti ti-clock fs-4" aria-hidden="true"></i>
+                                <span><?= $lastAccess !== '' ? esc($lastAccess) : 'Sin acceso' ?></span>
+                            </span>
                         </div>
                     </div>
-                </div>
-
-                <?php if (empty($users)): ?>
-                    <div class="alert alert-dark text-center py-4" role="alert">
-                        <?= !empty($search) ? 'No se encontraron usuarios para tu búsqueda.' : 'No hay otros usuarios registrados en el sistema.' ?>
-                    </div>
-                <?php else: ?>
-                <div class="table-responsive-lg">
-                    <table class="table table-hover align-middle text-nowrap text-center" id="users-table">
-                        <thead>
-                            <tr>
-                                <th class="text-start">Usuario</th>
-                                <th class="text-start d-none d-md-table-cell">Email</th>
-                                <th class="text-center d-none d-md-table-cell">Rol</th>
-                                <th class="text-center d-none d-lg-table-cell">Último Acceso</th>
-                                <th class="text-center d-none d-md-table-cell">Estado</th>
-                                <th class="text-end"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($users as $user): ?>
-                             <tr onclick="window.location='<?= site_url('users/edit/' . $user->id) ?>'" class="cursor-pointer">
-                                 <td>
-                                     <div class="d-flex align-items-center">
-                                         <img src="<?= !empty($user->profile_pic) ? base_url('uploads/profile/' . esc($user->profile_pic)) : base_url('assets/images/profile/user-default.png') ?>" alt="Avatar" class="rounded-circle me-3 object-fit-cover" width="40" height="40" />
-                                         <div class="text-start">
-                                             <div class="fw-bold">
-                                                 <a href="<?= site_url('users/edit/' . $user->id) ?>" class="text-reset text-primary-hover text-decoration-none">
-                                                     <?= esc($user->username) ?>
-                                                 </a>
-                                             </div>
-                                             <div class="text-muted d-md-none text-login-time"><?= esc($user->email) ?></div>
-                                         </div>
-                                     </div>
-                                 </td>
-                                <td class="text-start d-none d-md-table-cell">
-                                    <?= esc($user->email) ?>
-                                </td>
-                                <td class="text-muted text-center d-none d-md-table-cell">
-                                    <?= esc($user->groupTitle) ?>
-                                </td>
-                                <td class="text-center d-none d-lg-table-cell">
-                                    <h6 class="fs-3 fw-semibold mb-0"><?= esc($user->lastLoginDate) ?></h6>
-                                    <?php if (!empty($user->lastLoginTime)): ?>
-                                        <span class="fw-normal text-muted text-login-time"><?= esc($user->lastLoginTime) ?></span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="text-center d-none d-md-table-cell">
-                                    <?php if ($user->active): ?>
-                                        <span class="badge bg-primary badge-status">Activo</span>
-                                    <?php else: ?>
-                                        <span class="badge bg-danger badge-status">Suspendido</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="text-end" onclick="event.stopPropagation();">
-                                    <div class="dropdown">
-                                        <button class="btn btn-sm bg-transparent border-0 text-muted shadow-none p-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-bs-popper-config='{"strategy":"fixed"}'>
-                                            <i class="ti ti-dots-vertical fs-5"></i>
-                                        </button>
-                                        <ul class="dropdown-menu dropdown-menu-end">
-                                            <li>
-                                                <a href="<?= site_url('users/edit/' . $user->id) ?>" class="dropdown-item d-flex align-items-center gap-2">
-                                                    <i class="ti ti-pencil"></i> Editar
-                                                </a>
-                                            </li>
-                                            <?php if (auth()->user()->can('users.delete') || auth()->user()->inGroup('superadmin')): ?>
-                                            <li>
-                                                <form action="<?= site_url('users/delete/' . $user->id) ?>" method="post" data-confirm="¿Estás seguro de que deseas eliminar al usuario <?= esc($user->username) ?>?">
-                                                    <?= csrf_field() ?>
-                                                    <button type="submit" class="dropdown-item d-flex align-items-center gap-2 text-danger w-100 border-0 bg-transparent text-start">
-                                                        <i class="ti ti-trash"></i> Eliminar
-                                                    </button>
-                                                </form>
-                                            </li>
-                                            <?php endif; ?>
-                                        </ul>
-                                    </div>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-
-                <?php if (isset($pager) && $pager->getPageCount('users') > 1): ?>
-                <div class="mt-4 d-flex justify-content-center">
-                    <?= $pager->links('users', 'premium') ?>
-                </div>
-                <?php endif; ?>
-                <?php endif; ?>
-            </div>
+                </article>
+                <?php endforeach; ?>
+            <?php endif; ?>
         </div>
+
+        <?php if (isset($pager) && $pager->getPageCount('users') > 1): ?>
+            <?= $pager->links('users', 'premium') ?>
+        <?php endif; ?>
     </div>
 </div>
-
-<!-- =====================================================================
-     SCRIPT DE BÚSQUEDA EN TIEMPO REAL
-     ===================================================================== -->
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  const searchInput = document.getElementById('search-users');
-  if (searchInput) {
-    searchInput.addEventListener('input', function() {
-      const filter = this.value.toLowerCase().trim();
-      const rows = document.querySelectorAll('table tbody tr');
-      
-      rows.forEach(row => {
-        // En users/list.php, el nombre de usuario está en el div del primer td
-        const usernameEl = row.querySelector('td:first-child h6');
-        const emailEl = row.querySelector('td:nth-child(2)');
-        
-        const usernameText = usernameEl ? usernameEl.textContent.toLowerCase() : '';
-        const emailText = emailEl ? emailEl.textContent.toLowerCase() : '';
-        
-        if (usernameText.includes(filter) || emailText.includes(filter)) {
-          row.classList.remove('d-none');
-        } else {
-          row.classList.add('d-none');
-        }
-      });
-    });
-  }
-});
-</script>
-
-

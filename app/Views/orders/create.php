@@ -1,34 +1,14 @@
 <!-- =====================================================================
-     CABECERA Y BREADCRUMB (NAVEGACIÓN)
+     FORMULARIO DE CREACIÓN DE ORDEN (Estilo PACSLine / Modernize)
      ===================================================================== -->
-<div class="card border shadow-none position-relative overflow-hidden mb-4">
-  <div class="card-body px-4 py-3">
-    <div class="row align-items-center">
-      <div class="col-12">
-        <h4 class="fw-semibold mb-8">Nueva Orden</h4>
-        <nav aria-label="breadcrumb">
-          <ol class="breadcrumb">
-            <li class="breadcrumb-item">
-              <a class="text-muted text-decoration-none" href="<?= site_url() ?>">Inicio</a>
-            </li>
-            <li class="breadcrumb-item">
-              <a class="text-muted text-decoration-none" href="<?= site_url('orders') ?>">Órdenes</a>
-            </li>
-            <li class="breadcrumb-item" aria-current="page">Crear</li>
-          </ol>
-        </nav>
-      </div>
+<div class="card">
+    <div class="card-header bg-primary-subtle d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 text-primary fw-semibold">Nueva orden de trabajo</h5>
+        <a href="<?= site_url('orders') ?>" class="btn btn-sm btn-outline-primary">
+            <i class="ti ti-arrow-left me-1"></i>Volver
+        </a>
     </div>
-  </div>
-</div>
-
-<!-- =====================================================================
-     FORMULARIO DE CREACIÓN DE ORDEN
-     ===================================================================== -->
-<div class="row">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-body">
+    <div class="card-body">
                 <form action="<?= site_url('orders/store') ?>" method="post" autocomplete="off" id="orderForm">
                     <?= csrf_field() ?>
                     <div class="row">
@@ -36,11 +16,8 @@
                             <label for="ot_operadora" class="form-label">Operadora</label>
                             <select class="form-select" id="ot_operadora" name="ot_operadora">
                                 <option value="">Seleccione...</option>
-                                <?php 
-                                    $operadoras = ['DIGI', 'FINETWORK', 'JAZZTEL', 'LOWI', 'MASMOVIL', 'MOVISTAR', 'O2', 'ORANGE', 'PEPEPHONE', 'R-CABLE', 'VIRGIN', 'VODAFONE', 'YOIGO'];
-                                    $selected_op = old('ot_operadora');
-                                    foreach($operadoras as $op): 
-                                ?>
+                                <?php $selected_op = old('ot_operadora'); ?>
+                                <?php foreach (\App\Libraries\OrderCatalog::operators() as $op): ?>
                                     <option value="<?= $op ?>" <?= ($selected_op == $op) ? 'selected' : '' ?>><?= $op ?></option>
                                 <?php endforeach; ?>
                             </select>
@@ -54,20 +31,9 @@
                             <label for="ot_tipo" class="form-label">Tipo de Trabajo</label>
                             <select class="form-select" id="ot_tipo" name="ot_tipo">
                                 <option value="">Seleccione...</option>
-                                <?php 
-                                    $tipos = [
-                                        'INSTALACION' => 'Instalación', 
-                                        'AVERIA' => 'Avería', 
-                                        'MODIFICACION' => 'Modificación', 
-                                        'TRASLADO' => 'Traslado', 
-                                        'BAJA' => 'Baja', 
-                                        'AUDITORIA' => 'Auditoría', 
-                                        'PORTABILIDAD' => 'Portabilidad'
-                                    ];
-                                    $selected_tipo = old('ot_tipo');
-                                    foreach($tipos as $val => $label): 
-                                ?>
-                                    <option value="<?= $val ?>" <?= ($selected_tipo == $val) ? 'selected' : '' ?>><?= $label ?></option>
+                                <?php $selected_tipo = old('ot_tipo'); ?>
+                                <?php foreach (\App\Libraries\OrderCatalog::workTypes() as $val => $label): ?>
+                                    <option value="<?= $val ?>" <?= ($selected_tipo == $val) ? 'selected' : '' ?>><?= esc($label) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
@@ -133,21 +99,19 @@
 
                         <div class="col-md-4 mb-3">
                             <label for="ot_precio" class="form-label">Importe (€)</label>
-                            <input type="number" step="0.01" min="0" class="form-control" id="ot_precio" name="ot_precio" value="<?= old('ot_precio', '0.00') ?>">
+                            <input type="number" step="0.01" class="form-control" id="ot_precio" name="ot_precio" value="<?= old('ot_precio', '0.00') ?>">
                         </div>
                     </div>
 
                     <div class="d-flex justify-content-center mt-4 gap-2 border-top pt-4">
-                        <a href="<?= site_url('orders') ?>" class="btn btn-outline-primary px-4">
-                            <i class="ti ti-arrow-left"></i><span class="d-none d-sm-inline ms-1">Cancelar</span>
+                        <a href="<?= site_url('orders') ?>" class="btn btn-sm btn-dark px-3">
+                            <i class="ti ti-x me-1"></i>Cancelar
                         </a>
-                        <button type="submit" class="btn btn-primary px-4">
-                            <i class="ti ti-device-floppy"></i><span class="d-none d-sm-inline ms-1">Guardar</span>
+                        <button type="submit" class="btn btn-sm btn-primary px-3">
+                            <i class="ti ti-device-floppy me-1"></i>Guardar
                         </button>
                     </div>
                 </form>
-            </div>
-        </div>
     </div>
 </div>
 
