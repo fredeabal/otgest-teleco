@@ -4,40 +4,64 @@
 <div class="card mb-4">
   <div class="card-header bg-primary-subtle d-flex justify-content-between align-items-center flex-wrap gap-2">
     <h5 class="mb-0 text-primary fw-semibold">Panel de usuario</h5>
-    <form method="get" action="<?= base_url('dashboard') ?>" id="dashboardFilterForm" class="d-flex flex-wrap align-items-center gap-2" autocomplete="off">
-      <div class="input-group input-group-sm flex-nowrap">
-        <div class="flex-grow-1 min-w-0 max-w-180px">
-          <select name="filter" id="dashboard-filter" class="form-select form-select-sm">
-            <option value="total" <?= ($currentFilter ?? '') === 'total' ? 'selected' : '' ?>>Histórico (Todo)</option>
-            <option value="12months" <?= ($currentFilter ?? '') === '12months' ? 'selected' : '' ?>>12 Meses</option>
+    <button type="submit" form="dashboardFilterForm" formaction="<?= site_url('dashboard/export') ?>" class="btn btn-sm btn-primary" data-no-spinner="1" title="Exportar a Excel (CSV)">
+      <i class="ti ti-file-spreadsheet me-1"></i>Exportar CSV
+    </button>
+  </div>
+  <div class="card-body">
+    <form method="get" action="<?= base_url('dashboard') ?>" id="dashboardFilterForm" class="row g-3 align-items-end mb-4" autocomplete="off">
+      <div class="col-12 col-md-4">
+        <label for="dashboard-filter" class="form-label fs-2 fw-semibold">Periodo</label>
+        <div class="input-group flex-nowrap">
+          <span class="input-group-text"><i class="ti ti-calendar-stats"></i></span>
+          <select name="filter" id="dashboard-filter" class="form-select">
+            <option value="total" <?= ($currentFilter ?? '') === 'total' ? 'selected' : '' ?>>Histórico</option>
+            <option value="12months" <?= ($currentFilter ?? '') === '12months' ? 'selected' : '' ?>>Últimos 12 meses</option>
             <option value="day" <?= ($currentFilter ?? '') === 'day' ? 'selected' : '' ?>>Hoy</option>
-            <option value="month" <?= ($currentFilter ?? 'month') === 'month' ? 'selected' : '' ?>>Este Mes</option>
-            <option value="year" <?= ($currentFilter ?? '') === 'year' ? 'selected' : '' ?>>Este Año</option>
+            <option value="month" <?= ($currentFilter ?? 'month') === 'month' ? 'selected' : '' ?>>Este mes</option>
+            <option value="year" <?= ($currentFilter ?? '') === 'year' ? 'selected' : '' ?>>Este año</option>
             <option value="custom" <?= ($currentFilter ?? '') === 'custom' ? 'selected' : '' ?>>Personalizado</option>
           </select>
         </div>
-        <input type="text" name="start_date" id="start_date" class="form-control datepicker-input custom-date-input w-120px <?= ($currentFilter ?? '') === 'custom' ? '' : 'd-none' ?>" placeholder="Inicio" value="<?= esc($startDate ?? '') ?>">
-        <input type="text" name="end_date" id="end_date" class="form-control datepicker-input custom-date-input w-120px <?= ($currentFilter ?? '') === 'custom' ? '' : 'd-none' ?>" placeholder="Fin" value="<?= esc($endDate ?? '') ?>">
-        <button type="submit" formaction="<?= site_url('dashboard/export') ?>" class="btn btn-sm btn-outline-primary" data-no-spinner="1" title="Exportar a Excel (CSV)">
-          <i class="ti ti-file-spreadsheet fs-4"></i>
-        </button>
+      </div>
+
+      <div id="custom-date-start-wrap" class="col-6 col-md-4 <?= ($currentFilter ?? '') === 'custom' ? '' : 'd-none' ?>">
+        <label for="start_date" class="form-label fs-2 fw-semibold">Fecha desde</label>
+        <div class="input-group flex-nowrap">
+          <span class="input-group-text"><i class="ti ti-calendar"></i></span>
+          <input type="text" name="start_date" id="start_date" class="form-control datepicker-input" placeholder="dd/mm/aaaa" value="<?= esc($startDate ?? '') ?>">
+        </div>
+      </div>
+
+      <div id="custom-date-end-wrap" class="col-6 col-md-4 <?= ($currentFilter ?? '') === 'custom' ? '' : 'd-none' ?>">
+        <label for="end_date" class="form-label fs-2 fw-semibold">Fecha hasta</label>
+        <div class="input-group flex-nowrap">
+          <span class="input-group-text"><i class="ti ti-calendar"></i></span>
+          <input type="text" name="end_date" id="end_date" class="form-control datepicker-input" placeholder="dd/mm/aaaa" value="<?= esc($endDate ?? '') ?>">
+        </div>
       </div>
     </form>
-  </div>
-  <div class="card-body">
 
 <script>
 document.addEventListener("DOMContentLoaded", function() {
     const filterSelect = document.getElementById('dashboard-filter');
     const form = document.getElementById('dashboardFilterForm');
+    const startWrap = document.getElementById('custom-date-start-wrap');
+    const endWrap = document.getElementById('custom-date-end-wrap');
     const startInput = document.getElementById('start_date');
     const endInput = document.getElementById('end_date');
 
     function toggleCustomDates(val) {
         const isCustom = val === 'custom';
-        startInput.classList.toggle('d-none', !isCustom);
-        endInput.classList.toggle('d-none', !isCustom);
+        if (startWrap) startWrap.classList.toggle('d-none', !isCustom);
+        if (endWrap) endWrap.classList.toggle('d-none', !isCustom);
         if (!isCustom) {
+            form.submit();
+        }
+    }
+
+    function maybeSubmitCustomRange() {
+        if (filterSelect && filterSelect.value === 'custom' && startInput && endInput && startInput.value && endInput.value) {
             form.submit();
         }
     }
@@ -50,13 +74,13 @@ document.addEventListener("DOMContentLoaded", function() {
 
     [startInput, endInput].forEach(function(inp) {
         if (inp) {
-            inp.addEventListener('change', function() {
-                if (filterSelect.value === 'custom' && startInput.value && endInput.value) {
-                    form.submit();
-                }
-            });
+            inp.addEventListener('change', maybeSubmitCustomRange);
         }
     });
+
+    if (window.jQuery) {
+        window.jQuery('#start_date, #end_date').on('changeDate', maybeSubmitCustomRange);
+    }
 });
 </script>
 
