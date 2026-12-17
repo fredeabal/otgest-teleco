@@ -1759,23 +1759,14 @@ html, body {
     object-fit: contain !important;
 }
 
-/* Logo móvil en topbar (evita que el SVG salga a tamaño intrínseco gigante) */
+/* Logo móvil en topbar (mismo tamaño que en el menú lateral aside) */
 .topbar .logo-img .dark-logo,
 .topbar .logo-img .light-logo {
-    height: 30px !important;
-    max-height: 30px !important;
-    max-width: 135px !important;
+    height: 38px !important;
+    max-height: 38px !important;
+    max-width: 165px !important;
     width: auto !important;
     object-fit: contain !important;
-}
-
-@media (max-width: 400px) {
-    .topbar .logo-img .dark-logo,
-    .topbar .logo-img .light-logo {
-        height: 26px !important;
-        max-height: 26px !important;
-        max-width: 115px !important;
-    }
 }
 
 /* --- ESCRITORIO (>= 1200px): Comportamiento de Mini Sidebar --- */
@@ -2971,7 +2962,6 @@ textarea.form-control.textarea-autosize.textarea-autosize-sm {
 }
 
 .pole-map-tool-btn {
-    min-block-size: 40px;
     font-weight: 600;
 }
 
@@ -3170,7 +3160,44 @@ textarea.form-control.textarea-autosize.textarea-autosize-sm {
     background-color: rgba(var(--bs-body-color-rgb), 0.02);
 }
 
+.pole-order-mobile-card {
+    padding: 0.85rem 0.95rem;
+    border-radius: 0.7rem;
+    border: 1px solid var(--bs-border-color);
+    background-color: var(--bs-body-bg);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pole-order-mobile-card:hover {
+    border-color: rgba(var(--bs-primary-rgb), 0.45);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.pole-order-mobile-footer {
+    margin-top: 0.65rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.pole-card-header-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+
+.pole-card-header-actions .btn {
+    min-inline-size: 130px;
+}
+
 @media (max-width: 767.98px) {
+    .pole-card-header-actions {
+        width: 100%;
+    }
+
+    .pole-card-header-actions .btn {
+        min-inline-size: 0;
+    }
+
     .pole-show-card .card-header {
         padding: 0.75rem 0.85rem;
     }
@@ -3262,7 +3289,6 @@ textarea.form-control.textarea-autosize.textarea-autosize-sm {
     .pole-form-actions-grid .pole-btn-primary-full {
         grid-column: 1 / -1;
         order: -1;
-        min-block-size: 44px;
     }
 
     .pole-show-actions-mobile {

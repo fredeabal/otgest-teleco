@@ -264,13 +264,13 @@ $selectedCompanionIds = array_values(array_unique(array_diff($selectedCompanionI
             </div>
 
             <div class="pole-grid-3 mb-2">
-                <button type="button" class="btn btn-outline-primary pole-map-tool-btn active" data-map-tool="pan">
+                <button type="button" class="btn btn-sm btn-outline-primary pole-map-tool-btn active" data-map-tool="pan">
                     <i class="ti ti-hand-move me-1" aria-hidden="true"></i>Mover
                 </button>
-                <button type="button" class="btn btn-outline-primary pole-map-tool-btn" data-map-tool="pole">
+                <button type="button" class="btn btn-sm btn-outline-primary pole-map-tool-btn" data-map-tool="pole">
                     <i class="ti ti-map-pin me-1" aria-hidden="true"></i>Poste
                 </button>
-                <button type="button" class="btn btn-outline-primary pole-map-tool-btn" data-map-tool="route">
+                <button type="button" class="btn btn-sm btn-outline-primary pole-map-tool-btn" data-map-tool="route">
                     <i class="ti ti-route me-1" aria-hidden="true"></i>Acometida
                 </button>
             </div>

@@ -200,12 +200,12 @@
             <i class="ti ti-shield-check fs-5 text-primary" aria-hidden="true"></i>
             <h5 class="mb-0 text-primary fw-semibold">Partes de seguridad en postes (<?= count($poleReports) ?>)</h5>
         </div>
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-            <a href="<?= site_url('orders/' . $order['ot_id'] . '/pole-reports/pdf') ?>" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1">
+        <div class="pole-card-header-actions d-md-flex align-items-center gap-2">
+            <a href="<?= site_url('orders/' . $order['ot_id'] . '/pole-reports/pdf') ?>" class="btn btn-sm btn-primary d-inline-flex align-items-center justify-content-center gap-1">
                 <i class="ti ti-file-download fs-4" aria-hidden="true"></i>
-                <span>Descargar PDF completo</span>
+                <span>PDF completo</span>
             </a>
-            <a href="<?= site_url('pole-reports/create?order_id=' . $order['ot_id']) ?>" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1">
+            <a href="<?= site_url('pole-reports/create?order_id=' . $order['ot_id']) ?>" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center justify-content-center gap-1">
                 <i class="ti ti-plus fs-4" aria-hidden="true"></i>
                 <span>Añadir poste</span>
             </a>
@@ -300,19 +300,16 @@
             <?php foreach ($poleReports as $pr):
                 $prStatus = \App\Libraries\PoleReportCatalog::poleStatusInfo((string) ($pr['pr_pole_status'] ?? 'BUENO'));
                 $prHasMap = !empty($pr['pr_map_image_file']) || !empty($pr['pr_map_data_json']);
+                $prType   = str_replace('Poste de ', '', \App\Libraries\PoleReportCatalog::poleTypeLabel((string) $pr['pr_pole_type']));
             ?>
-                <div class="pole-show-worker-card cursor-pointer" onclick="window.location='<?= site_url('pole-reports/edit/' . $pr['pr_id']) ?>'">
+                <article class="pole-order-mobile-card cursor-pointer" onclick="window.location='<?= site_url('pole-reports/edit/' . $pr['pr_id']) ?>'">
                     <div class="d-flex justify-content-between align-items-start gap-2">
                         <div class="min-w-0 flex-grow-1">
-                            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                                <strong class="text-primary small">Poste <?= esc($pr['pr_pole_number']) ?></strong>
-                                <span class="badge <?= esc($prStatus['badge']) ?> fs-2 fw-semibold"><?= esc($prStatus['label']) ?></span>
-                                <?php if ($prHasMap): ?>
-                                    <span class="badge bg-info-subtle text-info fs-2"><i class="ti ti-map-2" aria-hidden="true"></i> Mapa</span>
-                                <?php endif; ?>
+                            <div class="fw-semibold text-primary fs-4 lh-sm mb-1">
+                                Poste <?= esc($pr['pr_pole_number']) ?>
                             </div>
-                            <div class="small text-muted">
-                                <?= esc($pr['pr_company']) ?> · <?= esc(str_replace('Poste de ', '', \App\Libraries\PoleReportCatalog::poleTypeLabel((string) $pr['pr_pole_type']))) ?> · <?= esc(\App\Libraries\OrderCatalog::formatDisplayDate($pr['pr_date'] ?? null)) ?>
+                            <div class="small text-muted text-truncate">
+                                <?= esc($pr['pr_company']) ?> · <?= esc($prType) ?>
                             </div>
                         </div>
                         <div class="flex-shrink-0" onclick="event.stopPropagation();">
@@ -359,7 +356,22 @@
                             </div>
                         </div>
                     </div>
-                </div>
+
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pole-order-mobile-footer">
+                        <div class="d-flex align-items-center gap-1 flex-wrap">
+                            <span class="badge <?= esc($prStatus['badge']) ?> fs-2 fw-semibold"><?= esc($prStatus['label']) ?></span>
+                            <?php if ($prHasMap): ?>
+                                <span class="badge bg-info-subtle text-info border border-info-subtle fs-2">
+                                    <i class="ti ti-map-2 me-1" aria-hidden="true"></i>Mapa
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                        <span class="text-muted small d-inline-flex align-items-center gap-1 text-nowrap">
+                            <i class="ti ti-calendar fs-4" aria-hidden="true"></i>
+                            <span><?= esc(\App\Libraries\OrderCatalog::formatDisplayDate($pr['pr_date'] ?? null)) ?></span>
+                        </span>
+                    </div>
+                </article>
             <?php endforeach; ?>
         </div>
     </div>
